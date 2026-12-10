@@ -1,0 +1,51 @@
+
+{
+    "description": "Simülasyon, Kafka, Spark, adaptif kontrol ve deneyler için ortak sistem ayarları.",
+  "schema_version": "1.0",
+
+  "simulation": {
+    "step_length_s": 1,
+    "measurement_interval_s": 1,
+    "window_size_s": 10
+  },
+
+  "kafka": {
+    "topics": {
+      "raw": "traffic.raw",
+      "metrics": "traffic.metrics",
+      "commands": "traffic.commands",
+      "events": "traffic.events"
+    },
+    "partitions": 1,
+    "replication_factor": 1
+  },
+
+  "spark": {
+    "trigger_interval_s": 1
+  },
+
+  "control": {
+    "mode": "lockstep",
+    "decision_timeout_s": 30,
+    "consecutive_high_windows": 2,
+    "default_plan_id": "P0",
+    "available_plan_ids": [
+      "P0",
+      "P1",
+      "P2"
+    ]
+  },
+
+  "experiments": {
+    "seeds": [42, 43, 44],
+    "control_modes": [
+      "fixed",
+      "adaptive"
+    ],
+    "scenarios": [
+      "S1",
+      "S2",
+      "S3"
+    ]
+  }
+}

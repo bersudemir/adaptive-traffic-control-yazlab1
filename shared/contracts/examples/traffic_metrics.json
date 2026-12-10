@@ -1,0 +1,39 @@
+
+{
+  "schema_version": "1.0",
+  "message_id": "metrics-001",
+  "message_type": "metrics",
+  "run_id": "test-001",
+  "scenario_id": "S1",
+  "control_mode": "adaptive",
+  "seed": 42,
+  "junction_id": "J1",
+  "tls_id": "GS_cluster_1319508693_1319508738_5894428045_6161807123",
+  "window_id": 0,
+  "window_start_s": 0,
+  "window_end_s": 10,
+  "sim_time_s": 10,
+  "source_message_id": "window-end-001",
+  "produced_at_utc": "2026-12-10T15:00:00.010Z",
+  "processed_at_utc": "2026-12-10T15:00:00.800Z",
+  "sample_count": 20,
+  "active_plan_id": "P0",
+  "approaches": [
+    {
+      "approach_id": "main_east",
+      "avg_vehicle_count": 14.5,
+      "avg_queue_length": 8.2,
+      "avg_waiting_time_s": 24.0,
+      "avg_speed_mps": 4.5,
+      "avg_occupancy_pct": 64.0
+    },
+    {
+      "approach_id": "side_north",
+      "avg_vehicle_count": 5.0,
+      "avg_queue_length": 2.0,
+      "avg_waiting_time_s": 8.0,
+      "avg_speed_mps": 9.0,
+      "avg_occupancy_pct": 22.0
+    }
+  ]
+}

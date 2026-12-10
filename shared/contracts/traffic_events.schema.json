@@ -1,0 +1,158 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Traffic Event Message",
+  "description": "Sinyal planı uygulama sonuçlarının ve sistem olaylarının mesaj yapısını tanımlar.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_type": {
+      "const": "event"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "scenario_id": {
+      "enum": ["S1", "S2", "S3"]
+    },
+    "control_mode": {
+      "enum": ["fixed", "adaptive"]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "junction_id": {
+      "enum": ["J1", "J2", "J3"]
+    },
+    "tls_id": {
+      "type": "string"
+    },
+    "window_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "command_id": {
+      "type": "string"
+    },
+    "source_message_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "COMMAND_APPLIED",
+        "PLAN_KEPT",
+        "COMMAND_DEFERRED",
+        "COMMAND_REJECTED",
+        "DUPLICATE_COMMAND",
+        "DECISION_TIMEOUT",
+        "SYSTEM_ERROR"
+      ]
+    },
+    "previous_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "active_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "produced_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "processed_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "command_created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "applied_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+
+  "required": [
+    "schema_version",
+    "message_id",
+    "message_type",
+    "run_id",
+    "scenario_id",
+    "control_mode",
+    "seed",
+    "junction_id",
+    "tls_id",
+    "window_id",
+    "sim_time_s",
+    "event_type",
+    "active_plan_id",
+    "event_at_utc",
+    "message"
+  ],
+
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "enum": [
+              "COMMAND_APPLIED",
+              "PLAN_KEPT",
+              "COMMAND_DEFERRED",
+              "COMMAND_REJECTED",
+              "DUPLICATE_COMMAND"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "command_id",
+          "source_message_id",
+          "produced_at_utc",
+          "processed_at_utc",
+          "command_created_at_utc"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "COMMAND_APPLIED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "previous_plan_id",
+          "applied_at_utc"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": ["applied_at_utc"]
+        }
+      }
+    }
+  ]
+}
