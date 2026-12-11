@@ -1,0 +1,135 @@
+
+{
+  "description": "Secilen kavsaklarin kontrolor kimlikleri, faz sayilari ve trafik olcumu yapilacak giris seritleri.",
+  "map_name": "Denizli Ulus Caddesi",
+  "network_file": "simulation/network/denizli_ulus.net.xml",
+  "junctions": [
+    {
+      "junction_id": "J1",
+      "name": "Ulus - Camlik Bulvari",
+      "tls_id": "GS_cluster_1319508693_1319508738_5894428045_6161807123",
+      "phase_count": 6,
+      "approaches": [
+        {
+          "approach_id": "main_east",
+          "road_type": "main",
+          "street_name": "Ulus Caddesi",
+          "lane_ids": [
+            "1161084610#2_0",
+            "1161084610#2_1"
+          ]
+        },
+        {
+          "approach_id": "main_west",
+          "road_type": "main",
+          "street_name": "Ali Aygoren Bulvari",
+          "lane_ids": [
+            "164660510#2_0",
+            "164660510#2_1"
+          ]
+        },
+        {
+          "approach_id": "side_north",
+          "road_type": "side",
+          "street_name": "Camlik Bulvari",
+          "lane_ids": [
+            "240081454#8_0"
+          ]
+        },
+        {
+          "approach_id": "side_south",
+          "road_type": "side",
+          "street_name": "Camlik Bulvari",
+          "lane_ids": [
+            "120950488#1_0",
+            "120950488#1_1"
+          ]
+        }
+      ]
+    },
+    {
+      "junction_id": "J2",
+      "name": "Ulus - Dogan Demircioglu Caddesi",
+      "tls_id": "GS_cluster_1319509163_3715687424",
+      "phase_count": 4,
+      "approaches": [
+        {
+          "approach_id": "main_east",
+          "road_type": "main",
+          "street_name": "Ulus Caddesi",
+          "lane_ids": [
+            "1392830029#1_0",
+            "1392830029#1_1"
+          ]
+        },
+        {
+          "approach_id": "main_west",
+          "road_type": "main",
+          "street_name": "Ulus Caddesi",
+          "lane_ids": [
+            "1392830025#9_0",
+            "1392830025#9_1"
+          ]
+        },
+        {
+          "approach_id": "side_north",
+          "road_type": "side",
+          "street_name": "Dogan Demircioglu Caddesi",
+          "lane_ids": [
+            "-439891253#1_0"
+          ]
+        },
+        {
+          "approach_id": "side_south",
+          "road_type": "side",
+          "street_name": "Dogan Demircioglu Caddesi",
+          "lane_ids": [
+            "640977279#1_0"
+          ]
+        }
+      ]
+    },
+    {
+      "junction_id": "J3",
+      "name": "Ulus - Bursa Caddesi",
+      "tls_id": "GS_cluster_1319867504_3715687533",
+      "phase_count": 4,
+      "approaches": [
+        {
+          "approach_id": "main_east",
+          "road_type": "main",
+          "street_name": "Ulus Caddesi",
+          "lane_ids": [
+            "117138943#15_0",
+            "117138943#15_1"
+          ]
+        },
+        {
+          "approach_id": "main_west",
+          "road_type": "main",
+          "street_name": "Ulus Caddesi",
+          "lane_ids": [
+            "1392830027#6_0",
+            "1392830027#6_1"
+          ]
+        },
+        {
+          "approach_id": "side_north",
+          "road_type": "side",
+          "street_name": "Bursa Caddesi",
+          "lane_ids": [
+            "-1392830028#1_0"
+          ]
+        },
+        {
+          "approach_id": "side_south",
+          "road_type": "side",
+          "street_name": "Bursa Caddesi",
+          "lane_ids": [
+            "624440775#10_0"
+          ]
+        }
+      ]
+    }
+  ]
+}
