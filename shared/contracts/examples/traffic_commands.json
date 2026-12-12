@@ -1,0 +1,24 @@
+
+{
+  "schema_version": "1.1",
+  "message_id": "command-message-001",
+  "message_type": "command",
+  "command_id": "cmd-001",
+  "run_id": "test-001",
+  "scenario_id": "S1",
+  "control_mode": "adaptive",
+  "seed": 42,
+  "junction_id": "J1",
+  "tls_id": "GS_cluster_1319508693_1319508738_5894428045_6161807123",
+  "window_id": 0,
+  "sim_time_s": 10,
+  "source_metric_id": "metrics-001",
+  "source_last_produced_at_utc": "2026-12-10T15:00:00.000Z",
+  "processed_at_utc": "2026-12-10T15:00:00.800Z",
+  "command_created_at_utc": "2026-12-10T15:00:00.850Z",
+  "action": "KEEP",
+  "current_plan_id": "P0",
+  "target_plan_id": "P0",
+  "density_level": "high",
+  "reason": "Ardisik iki yuksek yogunluk penceresi bekleniyor."
+}

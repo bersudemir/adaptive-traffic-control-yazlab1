@@ -1,0 +1,188 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Traffic Event Message",
+  "description": "Gateway tarafindan uretilen komut kabul, uygulama ve sistem olaylari.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_type": {
+      "const": "event"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_id": {
+      "enum": ["S1", "S2", "S3"]
+    },
+    "control_mode": {
+      "enum": ["fixed", "adaptive"]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "junction_id": {
+      "enum": ["J1", "J2", "J3"]
+    },
+    "tls_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "window_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "event_type": {
+      "enum": [
+        "accepted",
+        "applied",
+        "kept",
+        "rejected",
+        "timeout",
+        "error",
+        "duplicate"
+      ]
+    },
+    "command_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_metric_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "previous_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "active_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "target_plan_id": {
+      "enum": ["P0", "P1", "P2", null]
+    },
+    "pending_plan_id": {
+      "enum": ["P0", "P1", "P2", null]
+    },
+    "source_last_produced_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "processed_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "command_created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "applied_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "applied_sim_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+
+  "required": [
+    "schema_version",
+    "message_id",
+    "message_type",
+    "run_id",
+    "scenario_id",
+    "control_mode",
+    "seed",
+    "junction_id",
+    "tls_id",
+    "window_id",
+    "sim_time_s",
+    "event_type",
+    "active_plan_id",
+    "target_plan_id",
+    "pending_plan_id",
+    "event_at_utc",
+    "reason"
+  ],
+
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "enum": [
+              "accepted",
+              "applied",
+              "kept",
+              "duplicate"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "command_id",
+          "source_metric_id",
+          "source_last_produced_at_utc",
+          "processed_at_utc",
+          "command_created_at_utc"
+        ],
+        "properties": {
+          "target_plan_id": {
+            "enum": ["P0", "P1", "P2"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "applied"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "previous_plan_id",
+          "applied_at_utc",
+          "applied_sim_time_s"
+        ],
+        "properties": {
+          "pending_plan_id": {
+            "const": null
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {"required": ["applied_at_utc"]},
+            {"required": ["applied_sim_time_s"]}
+          ]
+        }
+      }
+    }
+  ]
+}
