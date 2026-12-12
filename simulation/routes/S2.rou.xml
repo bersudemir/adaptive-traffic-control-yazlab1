@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<routes>
+    <!-- S2 trafik talebi ve arac rotalari -->
+    <vType id="car" vClass="passenger" accel="2.6" decel="4.5" sigma="0.5" length="5.0" minGap="2.5" maxSpeed="13.89" />
+    <route id="main_forward" edges="164660510#2 1392830025#1 1392830025#2 1392830025#3 1392830025#4 1392830025#5 1392830025#6 1392830025#7 1392830025#8 1392830025#9 1392830027#0 1392830027#1 1392830027#2 1392830027#3 1392830027#4 1392830027#5 1392830027#6 369541192#0" />
+    <route id="main_backward" edges="117138943#15 1392830029#0 1392830029#1 1392830026#0 1392830026#1 1161084610#0 1161084610#1 1161084610#2 367668253#0" />
+    <route id="J1_side_north" edges="240081454#8 624212590#0" />
+    <route id="J1_side_south" edges="120950488#1 372701770#0" />
+    <route id="J2_side_north" edges="-439891253#1 -640977279#2" />
+    <route id="J2_side_south" edges="640977279#1 439891253#0" />
+    <route id="J3_side_north" edges="-1392830028#1 -624440775#11" />
+    <route id="J3_side_south" edges="624440775#10 1392830028#0" />
+    <flow id="S2_main_forward" type="car" route="main_forward" begin="0" end="1800" vehsPerHour="900" departLane="best" departSpeed="max" />
+    <flow id="S2_main_backward" type="car" route="main_backward" begin="0" end="1800" vehsPerHour="900" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_north" type="car" route="J1_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_south" type="car" route="J1_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_north" type="car" route="J2_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_south" type="car" route="J2_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_north" type="car" route="J3_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_south" type="car" route="J3_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+</routes>

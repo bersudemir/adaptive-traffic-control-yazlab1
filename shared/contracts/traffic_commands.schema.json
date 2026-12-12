@@ -1,0 +1,134 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Traffic Command Message",
+  "description": "Karar servisinin sinyal planini koruma veya degistirme komutlari.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_type": {
+      "const": "command"
+    },
+    "command_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_id": {
+      "enum": ["S1", "S2", "S3"]
+    },
+    "control_mode": {
+      "enum": ["fixed", "adaptive"]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "junction_id": {
+      "enum": ["J1", "J2", "J3"]
+    },
+    "tls_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "window_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sim_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "source_metric_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_last_produced_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "processed_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "command_created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "action": {
+      "enum": ["KEEP", "SWITCH"]
+    },
+    "current_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "target_plan_id": {
+      "enum": ["P0", "P1", "P2"]
+    },
+    "density_level": {
+      "enum": ["low", "medium", "high"]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+
+  "required": [
+    "schema_version",
+    "message_id",
+    "message_type",
+    "command_id",
+    "run_id",
+    "scenario_id",
+    "control_mode",
+    "seed",
+    "junction_id",
+    "tls_id",
+    "window_id",
+    "sim_time_s",
+    "source_metric_id",
+    "source_last_produced_at_utc",
+    "processed_at_utc",
+    "command_created_at_utc",
+    "action",
+    "current_plan_id",
+    "target_plan_id",
+    "density_level",
+    "reason"
+  ],
+
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "control_mode": {
+            "const": "fixed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "action": {
+            "const": "KEEP"
+          },
+          "current_plan_id": {
+            "const": "P0"
+          },
+          "target_plan_id": {
+            "const": "P0"
+          }
+        }
+      }
+    }
+  ]
+}

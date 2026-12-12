@@ -1,0 +1,28 @@
+
+{
+  "description": "Trafik senaryolarinin ortak sure ve yol aksama ayarlari.",
+  "simulation_duration_s": 1800,
+  "scenarios": {
+    "S1": {
+      "name": "Normal trafik",
+      "route_file": "simulation/routes/S1.rou.xml",
+      "disruption": null
+    },
+    "S2": {
+      "name": "Yuksek trafik talebi",
+      "route_file": "simulation/routes/S2.rou.xml",
+      "disruption": null
+    },
+    "S3": {
+      "name": "Gecici serit kapanmasi",
+      "route_file": "simulation/routes/S3.rou.xml",
+      "disruption": {
+        "type": "lane_closure",
+        "junction_id": "J2",
+        "lane_id": "1392830025#9_0",
+        "start_s": 600,
+        "end_s": 1200
+      }
+    }
+  }
+}
