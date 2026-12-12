@@ -1,7 +1,7 @@
 
 {
-    "description": "Simülasyon, Kafka, Spark, adaptif kontrol ve deneyler için ortak sistem ayarları.",
-  "schema_version": "1.0",
+  "description": "Simülasyon, Kafka, Spark, adaptif kontrol ve deneyler için ortak sistem ayarları.",
+  "schema_version": "1.1",
 
   "simulation": {
     "step_length_s": 1,
@@ -10,6 +10,10 @@
   },
 
   "kafka": {
+    "bootstrap_servers": {
+      "windows": "localhost:9092",
+      "docker": "kafka:29092"
+    },
     "topics": {
       "raw": "traffic.raw",
       "metrics": "traffic.metrics",

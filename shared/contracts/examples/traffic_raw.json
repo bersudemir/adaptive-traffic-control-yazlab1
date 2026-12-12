@@ -1,6 +1,6 @@
 
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "message_id": "raw-001",
   "message_type": "measurement",
   "run_id": "test-001",
@@ -10,14 +10,15 @@
   "junction_id": "J1",
   "tls_id": "GS_cluster_1319508693_1319508738_5894428045_6161807123",
   "approach_id": "main_east",
-  "lane_id": "mock_lane_1",
+  "lane_id": "1161084610#2_0",
   "window_id": 0,
   "sim_time_s": 10,
   "produced_at_utc": "2026-12-10T15:00:00.000Z",
-  "vehicle_count": 15,
-  "queue_length": 8,
-  "waiting_time_s": 24.5,
-  "mean_speed_mps": 4.2,
-  "occupancy_pct": 65.0,
-  "active_plan_id": "P0"
+  "vehicle_count": 2,
+  "queue_length": 1,
+  "waiting_time_s": 12.0,
+  "mean_speed_mps": 2.0,
+  "occupancy_pct": 60.0,
+  "active_plan_id": "P0",
+  "pending_plan_id": null
 }

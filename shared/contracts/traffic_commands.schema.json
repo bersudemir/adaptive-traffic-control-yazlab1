@@ -2,13 +2,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Traffic Command Message",
-  "description": "Karar servisinin sinyal planını korumak veya değiştirmek için ürettiği komutların yapısını tanımlar.",
+  "description": "Karar servisinin sinyal planini koruma veya degistirme komutlari.",
   "type": "object",
   "additionalProperties": false,
 
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "1.1"
     },
     "message_id": {
       "type": "string",
@@ -22,7 +22,8 @@
       "minLength": 1
     },
     "run_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "scenario_id": {
       "enum": ["S1", "S2", "S3"]
@@ -37,7 +38,8 @@
       "enum": ["J1", "J2", "J3"]
     },
     "tls_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "window_id": {
       "type": "integer",
@@ -47,10 +49,11 @@
       "type": "number",
       "minimum": 0
     },
-    "source_message_id": {
-      "type": "string"
+    "source_metric_id": {
+      "type": "string",
+      "minLength": 1
     },
-    "produced_at_utc": {
+    "source_last_produced_at_utc": {
       "type": "string",
       "format": "date-time"
     },
@@ -63,7 +66,7 @@
       "format": "date-time"
     },
     "action": {
-      "enum": ["KEEP", "CHANGE"]
+      "enum": ["KEEP", "SWITCH"]
     },
     "current_plan_id": {
       "enum": ["P0", "P1", "P2"]
@@ -93,8 +96,8 @@
     "tls_id",
     "window_id",
     "sim_time_s",
-    "source_message_id",
-    "produced_at_utc",
+    "source_metric_id",
+    "source_last_produced_at_utc",
     "processed_at_utc",
     "command_created_at_utc",
     "action",
@@ -102,5 +105,30 @@
     "target_plan_id",
     "density_level",
     "reason"
+  ],
+
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "control_mode": {
+            "const": "fixed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "action": {
+            "const": "KEEP"
+          },
+          "current_plan_id": {
+            "const": "P0"
+          },
+          "target_plan_id": {
+            "const": "P0"
+          }
+        }
+      }
+    }
   ]
 }

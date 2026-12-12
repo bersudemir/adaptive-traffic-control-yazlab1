@@ -1,6 +1,6 @@
 
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "message_id": "window-end-001",
   "message_type": "window_end",
   "run_id": "test-001",
@@ -11,5 +11,6 @@
   "tls_id": "GS_cluster_1319508693_1319508738_5894428045_6161807123",
   "window_id": 0,
   "sim_time_s": 10,
-  "produced_at_utc": "2026-12-10T15:00:00.010Z"
+  "produced_at_utc": "2026-12-10T15:00:00.010Z",
+  "expected_records": 70
 }

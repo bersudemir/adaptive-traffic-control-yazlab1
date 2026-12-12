@@ -1,6 +1,6 @@
 
 {
-  "description": "Secilen kavsaklarin kontrolor kimlikleri, faz sayilari ve trafik olcumu yapilacak giris seritleri.",
+  "description": "Secilen kavsaklarin kontrolor kimlikleri, faz sayilari, giris seritleri ve serit uzunluklari.",
   "map_name": "Denizli Ulus Caddesi",
   "network_file": "simulation/network/denizli_ulus.net.xml",
   "junctions": [
@@ -17,7 +17,11 @@
           "lane_ids": [
             "1161084610#2_0",
             "1161084610#2_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "1161084610#2_0": 16.66,
+            "1161084610#2_1": 16.66
+          }
         },
         {
           "approach_id": "main_west",
@@ -26,7 +30,11 @@
           "lane_ids": [
             "164660510#2_0",
             "164660510#2_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "164660510#2_0": 20.62,
+            "164660510#2_1": 20.62
+          }
         },
         {
           "approach_id": "side_north",
@@ -34,7 +42,10 @@
           "street_name": "Camlik Bulvari",
           "lane_ids": [
             "240081454#8_0"
-          ]
+          ],
+          "lane_lengths_m": {
+            "240081454#8_0": 22.25
+          }
         },
         {
           "approach_id": "side_south",
@@ -43,7 +54,11 @@
           "lane_ids": [
             "120950488#1_0",
             "120950488#1_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "120950488#1_0": 13.58,
+            "120950488#1_1": 13.58
+          }
         }
       ]
     },
@@ -60,7 +75,11 @@
           "lane_ids": [
             "1392830029#1_0",
             "1392830029#1_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "1392830029#1_0": 154.13,
+            "1392830029#1_1": 154.13
+          }
         },
         {
           "approach_id": "main_west",
@@ -69,7 +88,11 @@
           "lane_ids": [
             "1392830025#9_0",
             "1392830025#9_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "1392830025#9_0": 80.83,
+            "1392830025#9_1": 80.83
+          }
         },
         {
           "approach_id": "side_north",
@@ -77,7 +100,10 @@
           "street_name": "Dogan Demircioglu Caddesi",
           "lane_ids": [
             "-439891253#1_0"
-          ]
+          ],
+          "lane_lengths_m": {
+            "-439891253#1_0": 67.37
+          }
         },
         {
           "approach_id": "side_south",
@@ -85,7 +111,10 @@
           "street_name": "Dogan Demircioglu Caddesi",
           "lane_ids": [
             "640977279#1_0"
-          ]
+          ],
+          "lane_lengths_m": {
+            "640977279#1_0": 64.91
+          }
         }
       ]
     },
@@ -102,7 +131,11 @@
           "lane_ids": [
             "117138943#15_0",
             "117138943#15_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "117138943#15_0": 42.98,
+            "117138943#15_1": 42.98
+          }
         },
         {
           "approach_id": "main_west",
@@ -111,7 +144,11 @@
           "lane_ids": [
             "1392830027#6_0",
             "1392830027#6_1"
-          ]
+          ],
+          "lane_lengths_m": {
+            "1392830027#6_0": 77.81,
+            "1392830027#6_1": 77.81
+          }
         },
         {
           "approach_id": "side_north",
@@ -119,7 +156,10 @@
           "street_name": "Bursa Caddesi",
           "lane_ids": [
             "-1392830028#1_0"
-          ]
+          ],
+          "lane_lengths_m": {
+            "-1392830028#1_0": 50.8
+          }
         },
         {
           "approach_id": "side_south",
@@ -127,7 +167,10 @@
           "street_name": "Bursa Caddesi",
           "lane_ids": [
             "624440775#10_0"
-          ]
+          ],
+          "lane_lengths_m": {
+            "624440775#10_0": 30.61
+          }
         }
       ]
     }

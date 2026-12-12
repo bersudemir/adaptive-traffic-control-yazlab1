@@ -2,13 +2,49 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Traffic Metrics Message",
-  "description": "Spark tarafından hesaplanan kavşak ve yaklaşım bazlı trafik metriklerinin yapısını tanımlar.",
+  "description": "Spark tarafindan hesaplanan kavsak ve yaklasim bazli pencere metrikleri.",
   "type": "object",
   "additionalProperties": false,
 
+  "$defs": {
+    "traffic_indicators": {
+      "type": "object",
+      "properties": {
+        "avg_vehicle_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "avg_queue_length": {
+          "type": "number",
+          "minimum": 0
+        },
+        "avg_waiting_time_s": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "mean_speed_mps": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "occupancy_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "avg_vehicle_count",
+        "avg_queue_length",
+        "avg_waiting_time_s",
+        "mean_speed_mps",
+        "occupancy_pct"
+      ]
+    }
+  },
+
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "1.1"
     },
     "message_id": {
       "type": "string",
@@ -18,7 +54,8 @@
       "const": "metrics"
     },
     "run_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "scenario_id": {
       "enum": ["S1", "S2", "S3"]
@@ -33,7 +70,8 @@
       "enum": ["J1", "J2", "J3"]
     },
     "tls_id": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "window_id": {
       "type": "integer",
@@ -51,10 +89,11 @@
       "type": "number",
       "minimum": 0
     },
-    "source_message_id": {
-      "type": "string"
+    "source_window_end_id": {
+      "type": "string",
+      "minLength": 1
     },
-    "produced_at_utc": {
+    "source_last_produced_at_utc": {
       "type": "string",
       "format": "date-time"
     },
@@ -62,53 +101,45 @@
       "type": "string",
       "format": "date-time"
     },
-    "sample_count": {
+    "expected_records": {
       "type": "integer",
       "minimum": 1
+    },
+    "received_records": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "complete": {
+      "const": true
     },
     "active_plan_id": {
       "enum": ["P0", "P1", "P2"]
     },
+    "pending_plan_id": {
+      "enum": ["P0", "P1", "P2", null]
+    },
+    "junction_metrics": {
+      "$ref": "#/$defs/traffic_indicators",
+      "unevaluatedProperties": false
+    },
     "approaches": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 4,
+      "maxItems": 4,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
+        "$ref": "#/$defs/traffic_indicators",
         "properties": {
           "approach_id": {
-            "type": "string"
-          },
-          "avg_vehicle_count": {
-            "type": "number",
-            "minimum": 0
-          },
-          "avg_queue_length": {
-            "type": "number",
-            "minimum": 0
-          },
-          "avg_waiting_time_s": {
-            "type": "number",
-            "minimum": 0
-          },
-          "avg_speed_mps": {
-            "type": "number",
-            "minimum": 0
-          },
-          "avg_occupancy_pct": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
+            "enum": [
+              "main_east",
+              "main_west",
+              "side_north",
+              "side_south"
+            ]
           }
         },
-        "required": [
-          "approach_id",
-          "avg_vehicle_count",
-          "avg_queue_length",
-          "avg_waiting_time_s",
-          "avg_speed_mps",
-          "avg_occupancy_pct"
-        ]
+        "required": ["approach_id"],
+        "unevaluatedProperties": false
       }
     }
   },
@@ -127,11 +158,15 @@
     "window_start_s",
     "window_end_s",
     "sim_time_s",
-    "source_message_id",
-    "produced_at_utc",
+    "source_window_end_id",
+    "source_last_produced_at_utc",
     "processed_at_utc",
-    "sample_count",
+    "expected_records",
+    "received_records",
+    "complete",
     "active_plan_id",
+    "pending_plan_id",
+    "junction_metrics",
     "approaches"
   ]
 }
