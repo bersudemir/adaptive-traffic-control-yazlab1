@@ -21,7 +21,8 @@
       "events": "traffic.events"
     },
     "partitions": 1,
-    "replication_factor": 1
+    "replication_factor": 1,
+    "producer_delivery_timeout_s": 30
   },
 
   "spark": {
