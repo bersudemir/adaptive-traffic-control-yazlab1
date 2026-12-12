@@ -1,4 +1,5 @@
-
+# Secilen uc kavsak arasindaki arac yolu
+# baglantilarini ve rota mesafelerini kontrol eder.
 import sumolib
 
 net = sumolib.net.readNet(
