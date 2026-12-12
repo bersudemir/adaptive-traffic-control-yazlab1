@@ -3,6 +3,7 @@
     <input>
         <net-file value="../network/denizli_ulus.net.xml" />
         <route-files value="../routes/S2.rou.xml" />
+        <additional-files value="../signals/signal_plans.add.xml" />
     </input>
     <time>
         <begin value="0" />

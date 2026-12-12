@@ -42,6 +42,10 @@ for scenario_id, scenario in config["scenarios"].items():
     ET.SubElement(inputs, "route-files", {
         "value": route_path
     })
+        # Sinyal zamanlama planlarini yukle.
+    ET.SubElement(inputs, "additional-files", {
+        "value": "../signals/signal_plans.add.xml"
+    })
 
     # Simulasyon zamani.
     time = ET.SubElement(root, "time")
