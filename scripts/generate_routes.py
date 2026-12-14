@@ -2,8 +2,20 @@
 # Uc trafik senaryosu icin SUMO rota
 # ve arac talebi dosyalarini olusturur.
 
+import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+
+# Senaryo sureleri ve arac talepleri ortak ayarlardan okunur.
+with open(
+    "shared/config/scenarios.json",
+    encoding="utf-8"
+) as file:
+    config = json.load(file)
+
+duration = config["simulation_duration_s"]
+
 
 # Ana yol rotalari.
 main_routes = {
@@ -29,6 +41,7 @@ main_routes = {
     )
 }
 
+
 # Yan yol rotalari.
 side_routes = {
     "J1_side_north": "240081454#8 624212590#0",
@@ -39,20 +52,48 @@ side_routes = {
     "J3_side_south": "624440775#10 1392830028#0"
 }
 
-# Senaryolara ait saatlik arac talepleri.
-scenarios = {
-    "S1": {"main": 450, "side": 150},
-    "S2": {"main": 900, "side": 150},
-    "S3": {"main": 450, "side": 150}
+
+# Ana ve yan yol rotalari birlestirilir.
+all_routes = {
+    **main_routes,
+    **side_routes
 }
 
-duration = 1800
 
-output_dir = Path("simulation/routes")
-output_dir.mkdir(parents=True, exist_ok=True)
+# Her senaryo icin ayri rota dosyasi olusturulur.
+for scenario_id, scenario in config["scenarios"].items():
 
-# Her senaryo icin ayri rota dosyasi olustur.
-for scenario_id, demand in scenarios.items():
+    periods = scenario["demand_periods"]
+
+    # Talep donemlerinin bosluk veya cakisma olmadan
+    # tum simulasyon suresini kapsadigi kontrol edilir.
+    previous_end = 0
+
+    for period in periods:
+
+        start = period["start_s"]
+        end = period["end_s"]
+
+        if start != previous_end or end <= start:
+            raise ValueError(
+                f"{scenario_id}: Gecersiz talep donemi."
+            )
+
+        if (
+            period["main_vehs_per_hour"] <= 0
+            or period["side_vehs_per_hour"] <= 0
+        ):
+            raise ValueError(
+                f"{scenario_id}: Gecersiz arac talebi."
+            )
+
+        previous_end = end
+
+    if previous_end != duration:
+        raise ValueError(
+            f"{scenario_id}: Talep donemleri "
+            "simulasyon suresini kapsamiyor."
+        )
 
     root = ET.Element("routes")
 
@@ -60,7 +101,7 @@ for scenario_id, demand in scenarios.items():
         f" {scenario_id} trafik talebi ve arac rotalari "
     ))
 
-    # Ortak otomobil tipini tanimla.
+    # Ortak otomobil tipi tanimlanir.
     ET.SubElement(root, "vType", {
         "id": "car",
         "vClass": "passenger",
@@ -72,9 +113,7 @@ for scenario_id, demand in scenarios.items():
         "maxSpeed": "13.89"
     })
 
-    # Ana ve yan yol rotalarini ekle.
-    all_routes = {**main_routes, **side_routes}
-
+    # Mevcut ana ve yan yol rotalari XML dosyasina eklenir.
     for route_id, edges in all_routes.items():
 
         ET.SubElement(root, "route", {
@@ -83,33 +122,67 @@ for scenario_id, demand in scenarios.items():
         })
 
     total_vehicles = 0
+    flow_count = 0
 
-    # Her rota icin arac akisi olustur.
-    for route_id in all_routes:
+    # Her talep donemi icin ayri arac akislari olusturulur.
+    # Donemler zaman sirasina gore yazilir.
+    for period_index, period in enumerate(periods):
 
-        if route_id in main_routes:
-            hourly_demand = demand["main"]
-        else:
-            hourly_demand = demand["side"]
+        start = period["start_s"]
+        end = period["end_s"]
 
-        ET.SubElement(root, "flow", {
-            "id": f"{scenario_id}_{route_id}",
-            "type": "car",
-            "route": route_id,
-            "begin": "0",
-            "end": str(duration),
-            "vehsPerHour": str(hourly_demand),
-            "departLane": "best",
-            "departSpeed": "max"
-        })
+        period_duration = end - start
 
-        total_vehicles += hourly_demand * duration / 3600
+        print(
+            f"{scenario_id} | {start}-{end} saniye | "
+            f"Ana yol: {period['main_vehs_per_hour']} | "
+            f"Yan yol: {period['side_vehs_per_hour']}"
+        )
 
-    # XML dosyasini okunabilir bicimde kaydet.
+        for route_id in all_routes:
+
+            # Rotanin ana veya yan yol olmasina gore talep secilir.
+            if route_id in main_routes:
+                hourly_demand = period["main_vehs_per_hour"]
+            else:
+                hourly_demand = period["side_vehs_per_hour"]
+
+            # Tek donemli senaryolarda mevcut akis kimlikleri korunur.
+            flow_id = f"{scenario_id}_{route_id}"
+
+            if len(periods) > 1:
+                flow_id += f"_p{period_index}"
+
+            ET.SubElement(root, "flow", {
+                "id": flow_id,
+                "type": "car",
+                "route": route_id,
+                "begin": str(start),
+                "end": str(end),
+                "vehsPerHour": str(hourly_demand),
+                "departLane": "best",
+                "departSpeed": "max"
+            })
+
+            # Donemdeki teorik arac talebi hesaplanir.
+            total_vehicles += (
+                hourly_demand * period_duration / 3600
+            )
+
+            flow_count += 1
+
+    # Rota dosyasinin konumu ortak ayarlardan alinir.
+    output_file = Path(scenario["route_file"])
+
+    output_file.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    # XML dosyasi okunabilir bicimde kaydedilir.
     tree = ET.ElementTree(root)
-    ET.indent(tree, space="    ")
 
-    output_file = output_dir / f"{scenario_id}.rou.xml"
+    ET.indent(tree, space="    ")
 
     tree.write(
         output_file,
@@ -119,7 +192,9 @@ for scenario_id, demand in scenarios.items():
 
     print(f"[OK] {output_file}")
     print("Rota sayisi:", len(all_routes))
+    print("Akis sayisi:", flow_count)
     print("Planlanan arac sayisi:", int(total_vehicles))
     print("-" * 50)
+
 
 print("Tum senaryolarin rota dosyalari olusturuldu.")
