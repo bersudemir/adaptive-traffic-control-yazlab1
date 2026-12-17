@@ -29,17 +29,19 @@
     "trigger_interval_s": 1
   },
 
-  "control": {
+"control": {
     "mode": "lockstep",
     "decision_timeout_s": 30,
     "consecutive_high_windows": 2,
     "default_plan_id": "P0",
     "available_plan_ids": [
-      "P0",
-      "P1",
-      "P2"
-    ]
-  },
+        "P0",
+        "P1",
+        "P2"
+    ],
+    "cycle_duration_s": 90,
+    "green_shift_s": 15
+},
 
   "experiments": {
     "seeds": [42, 43, 44],
