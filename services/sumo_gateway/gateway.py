@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 from uuid import uuid4
+from .performance import TrafficPerformance, read_tripinfo
 import traci
 
 from .measurements import collect_measurements
@@ -84,6 +85,25 @@ class SumoGateway:
         self.measurement_count = 0
         self.window_end_count = 0
         self.event_count = 0
+        # Deney ayarları
+        experiment_settings = load_json(
+            "shared/config/experiment_settings.json"
+        )
+
+        self.warmup_s = experiment_settings["warmup_s"]
+
+        # Her run için ayrı performans ölçümü.
+        self.performance = TrafficPerformance(self.warmup_s)
+
+        self.output_dir = (
+            Path("experiments/results") / self.context["run_id"]
+        )
+
+        self.tripinfo_path = self.output_dir / "tripinfo.xml"
+        self.summary_path = self.output_dir / "summary.xml"
+
+        self.performance_result = {}
+
     def validate_settings(self, control_mode):
         simulation = self.settings["simulation"]
 
@@ -124,12 +144,19 @@ class SumoGateway:
 
         scenario_id = self.context["scenario_id"]
 
+        self.output_dir.mkdir(
+            parents=True, exist_ok=True
+        )
+
         command = [
             str(sumo_binary),
             "-c", f"simulation/scenarios/{scenario_id}.sumocfg",
             "--seed", str(self.context["seed"]),
             "--end", str(self.duration),
             "--no-step-log", "true",
+            "--tripinfo-output", str(self.tripinfo_path),
+            "--tripinfo-output.write-unfinished", "true",
+            "--summary-output", str(self.summary_path)
         ]
 
         traci.start(command)
@@ -197,6 +224,8 @@ class SumoGateway:
             self.junctions, pending
         )
 
+        # Mevcut ölçümler deney performansı için de kullanılır.
+        self.performance.update(self.sim_time, measurements)
 
         for measurement in measurements:
             self.publish(create_measurement_message(
@@ -387,6 +416,8 @@ class SumoGateway:
                 self.finish_pending_commands()
 
 
+            # SUMO kapanmadan önce anlık sonuçlar alınır.
+            self.performance_result = self.performance.get_results()
 
             result = self.result()
 
@@ -397,6 +428,32 @@ class SumoGateway:
 
         finally:
             traci.close()
+
+        # TripInfo dosyası SUMO kapandıktan sonra okunur.
+        trip_results = read_tripinfo(
+            self.tripinfo_path, self.warmup_s
+        )
+
+        result.update({
+            "scenario_id": self.context["scenario_id"],
+            "control_mode": self.context["control_mode"],
+            "seed": self.context["seed"],
+            "requested_duration_s": self.duration,
+            "performance": {
+                **self.performance_result,
+                **trip_results
+            }
+        })
+
+        # Final run sonuçları JSON formatında saklanır.
+        with open(
+            self.output_dir / "result.json",
+            "w",
+            encoding="utf-8"
+        ) as file:
+            json.dump(result, file, indent=4)
+
+        print(f"[RESULTS] {self.output_dir}", flush=True)
 
         return result
 
