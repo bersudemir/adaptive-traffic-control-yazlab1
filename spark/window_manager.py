@@ -2,6 +2,7 @@ import json
 import sqlite3
 from pathlib import Path
 from traffic_validator import TrafficValidator
+from datetime import datetime, timezone
 
 
 class WindowManager:
@@ -19,6 +20,20 @@ class WindowManager:
         self.initialize_database()
 
     def initialize_database(self):
+
+        # kafka'ya gönderilecek metrikleri kalici olarak sakla
+        self.connection.execute("""
+            CREATE TABLE IF NOT EXISTS metrics_outbox (
+                message_id TEXT PRIMARY KEY,
+                junction_id TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'PENDING'
+                    CHECK (status IN ('PENDING', 'SENT')),
+                created_at_utc TEXT NOT NULL,
+                sent_at_utc TEXT
+            )
+        """)
+
         # pencere durumları ve bitiş mesajları
         self.connection.execute("""
             CREATE TABLE IF NOT EXISTS windows (
@@ -372,6 +387,49 @@ class WindowManager:
         """, (
             stream_id,
             batch_id
+        ))
+
+    def add_outbox_message(self, message):
+        # metrik mesajını gönderimden once kaydet
+        self.connection.execute("""
+            INSERT INTO metrics_outbox (
+                message_id,
+                junction_id,
+                payload,
+                created_at_utc
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            message["message_id"],
+            message["junction_id"],
+            json.dumps(message, ensure_ascii=False, allow_nan=False),
+            message["processed_at_utc"]
+        ))
+
+    def get_pending_messages(self):
+        # gönderim onayı alınmamış mesajları sırayla al
+        return self.connection.execute("""
+            SELECT message_id, junction_id, payload
+            FROM metrics_outbox
+            WHERE status = 'PENDING'
+            ORDER BY rowid
+        """).fetchall()
+
+    def mark_message_sent(self, message_id):
+        # kafka onayından sonra gönderim durumunu güncelle
+        sent_at = datetime.now(timezone.utc).isoformat(
+            timespec="milliseconds"
+        ).replace("+00:00", "Z")
+
+        self.connection.execute("""
+            UPDATE metrics_outbox
+            SET status = 'SENT',
+                sent_at_utc = ?
+            WHERE message_id = ?
+                AND status = 'PENDING'
+        """, (
+            sent_at,
+            message_id
         ))
 
     def close(self):

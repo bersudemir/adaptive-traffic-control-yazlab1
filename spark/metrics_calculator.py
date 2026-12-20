@@ -86,7 +86,7 @@ class MetricsCalculator:
             "avg_waiting_time_s": avg_waiting_time,
             "mean_speed_mps": mean_speed,
             "occupancy_pct": (
-                weighted_occupancy / total_lane_length
+                min(100.0, max(0.0, weighted_occupancy / total_lane_length))
                 if total_lane_length > 0
                 else 0.0
             )

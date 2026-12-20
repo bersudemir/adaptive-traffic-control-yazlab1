@@ -9,6 +9,8 @@ from traffic_schema import raw_schema
 from window_manager import WindowManager
 from traffic_validator import TrafficValidator
 from metrics_calculator import MetricsCalculator
+from metrics_message import MetricsMessageBuilder
+from metrics_producer import MetricsProducer
 
 
 project_root = Path(__file__).resolve().parents[1]
@@ -30,7 +32,8 @@ stream_id = "traffic-stream-v1"
 
 validator = TrafficValidator()
 metrics_calculator = MetricsCalculator()
-
+metrics_message_builder = MetricsMessageBuilder()
+metrics_producer = MetricsProducer()
 spark = SparkSession.builder \
     .appName("TrafficStream") \
     .master("local[2]") \
@@ -89,6 +92,9 @@ def process_batch(batch_df, batch_id):
     manager = WindowManager(db_path)
 
     try:
+        # önceki batch'lerden kalan mesajlari tekrar gonder
+        metrics_producer.publish_pending(manager)
+
         if manager.is_batch_processed(stream_id, batch_id):
             print(f"[BATCH {batch_id}] Already processed")
             return
@@ -165,6 +171,15 @@ def process_batch(batch_df, batch_id):
                             message["junction_id"]
                         )
 
+                        #metrik mesajını oluştur ve outbox'a ekle
+                        metrics_message = metrics_message_builder.build_message(
+                            message,
+                            measurements,
+                            metrics
+                        )
+
+                        manager.add_outbox_message(metrics_message)
+
                         print(
                             f"[METRICS] run={message['run_id']} "
                             f"junction={message['junction_id']} "
@@ -191,6 +206,9 @@ def process_batch(batch_df, batch_id):
         manager.mark_batch_processed(stream_id, batch_id)
         manager.connection.commit()
 
+        # transaction tamamlandıktan sonra metrikleri kafka'ya gönder
+        metrics_producer.publish_pending(manager)
+
         print(
             f"[BATCH {batch_id}] "
             f"added={added_records} "
@@ -206,6 +224,14 @@ def process_batch(batch_df, batch_id):
     finally:
         manager.close()
 
+
+# spark yeniden başladığında bekleyen metrikleri gönder
+startup_manager = WindowManager(db_path)
+
+try:
+    metrics_producer.publish_pending(startup_manager)
+finally:
+    startup_manager.close()
 
 query = traffic_df.writeStream \
     .queryName("TrafficWindowProcessor") \
