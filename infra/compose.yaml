@@ -34,9 +34,59 @@ services:
       timeout: 10s   #bir kontrol en fazla 10s sürüyo
       retries: 5     #5 kez üst üste başarısız olursa -> unhealty
       start_period: 30s  #ilk açılışta başarısız kontrollerin hata sayacına eklenmedigi süre
+    # kafka topiclerinin otomatik olusturulması
+  kafka-init:
+    build:
+      context: ..
+      dockerfile: infra/kafka-init/Dockerfile
+
+    # kafka hazır olmadan topic oluşturma başlamamalı
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+    # tek seferlik calisan başlangıç servisi
+    restart: "no"
+    
+  # spark veri işleme servisi
+  spark:
+    build:
+      context: ..
+      dockerfile: infra/spark/Dockerfile
+
+    image: adaptive-traffic-control-spark:4.0.1
+
+    # kafka ve topicler hazır olduktan sonra başlaması icin
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
+    volumes:
+      # python kodlarına erişim
+      - ../spark:/app/spark:ro
+
+      # ortak ayarlar ve mesaj sözleşmeleri
+      - ../shared:/app/shared:ro
+
+      # indirilen ivy paketlerinin kalıcı olması
+      - spark_ivy:/tmp/.ivy2
+
+
+      # pencere durumu ve checkpointin kalıcı olması icin
+      - spark_state:/app/state   
+
+    command:
+      - /opt/spark/bin/spark-submit
+      - --conf
+      - spark.jars.ivy=/tmp/.ivy2
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1
+      - /app/spark/traffic_stream.py
 
 volumes:
   kafka_data:
-
-
+  spark_ivy:
+  spark_state:
 
