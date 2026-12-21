@@ -1,9 +1,11 @@
 import json
+import math
 import os
 from pathlib import Path
 
 from confluent_kafka import Consumer, KafkaError
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import ValidationError
 
 from writer import ClickHouseWriter
 
@@ -39,6 +41,68 @@ for topic, schema_file in topic_contracts.items():
         format_checker=FormatChecker()
     )
 
+# standart dışı sayısal degerlerin reddedilmesi
+def reject_invalid_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def parse_finite_float(value):
+    number = float(value)
+
+    if not math.isfinite(number):
+        raise ValueError(f"Non-finite number: {value}")
+
+    return number
+
+
+# json içerisindeki tekrarlanan alanların reddedilmesi
+def reject_duplicate_keys(pairs):
+    result = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+
+        result[key] = value
+
+    return result
+
+def validate_semantics(message, kafka_key):
+    # kafka anahtarı ile kavsak kimliginin uyumu
+    if kafka_key is None or kafka_key.decode("utf-8") != message["junction_id"]:
+        raise ValueError("Kafka key does not match junction_id")
+
+    if message["message_type"] == "metrics":
+        # yalnızca eksiksiz pencerelerin kaydedilmesi
+        if message["expected_records"] != message["received_records"]:
+            raise ValueError("Incomplete metric window")
+
+        expected_approaches = {
+            "main_east",
+            "main_west",
+            "side_north",
+            "side_south"
+        }
+
+        received_approaches = {
+            approach["approach_id"]
+            for approach in message["approaches"]
+        }
+
+        if received_approaches != expected_approaches:
+            raise ValueError("Invalid approach coverage")
+
+        window_size = settings["simulation"]["window_size_s"]
+        expected_start = message["window_id"] * window_size
+        expected_end = expected_start + window_size
+
+        # pencere kimligi ile zaman aralığının uyumu
+        if (
+            message["window_start_s"] != expected_start
+            or message["window_end_s"] != expected_end
+            or message["sim_time_s"] != expected_end
+        ):
+            raise ValueError("Invalid window boundaries")
 
 def main():
     kafka_env = os.getenv("KAFKA_ENV", "docker")
@@ -75,11 +139,46 @@ def main():
             topic = kafka_message.topic()
 
             
-            message = json.loads(kafka_message.value())
-            validators[topic].validate(message)
+            # mesajın yapısal ve semantik olarak doğrulanması
+            try:
+                message = json.loads(
+                    kafka_message.value(),
+                    parse_constant=reject_invalid_constant,
+                    parse_float=parse_finite_float,
+                    object_pairs_hook=reject_duplicate_keys
+                )
+
+                validators[topic].validate(message)
+                validate_semantics(message, kafka_message.key())
+
+            except (ValueError, ValidationError, TypeError) as error:
+                print(
+                    f"[REJECTED] topic={topic} "
+                    f"offset={kafka_message.offset()} "
+                    f"reason={error}"
+                )
+
+                consumer.commit(
+                    message=kafka_message,
+                    asynchronous=False
+                )
+
+                continue
 
            
-            writer.write(message)
+            # kayıt başarısızsa offset ilerletilmemeli
+            try:
+                writer.write(message)
+
+            except Exception as error:
+                print(
+                    f"[WRITE_ERROR] topic={topic} "
+                    f"message_id={message['message_id']} "
+                    f"offset={kafka_message.offset()} "
+                    f"reason={error}"
+                )
+
+                raise
 
             consumer.commit(
                 message=kafka_message,

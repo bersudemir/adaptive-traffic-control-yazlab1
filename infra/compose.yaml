@@ -119,6 +119,9 @@ services:
       context: ..
       dockerfile: infra/clickhouse-writer/Dockerfile
 
+    # gecici servis hatalarında yeniden baslatılması
+    restart: on-failure
+
     depends_on:
       kafka:
         condition: service_healthy
