@@ -28,11 +28,28 @@ sumo_binary = str(
 
 duration = config["simulation_duration_s"]
 
-expected = {
-    "S1": 900,
-    "S2": 1350,
-    "S3": 900
-}
+# Planlanan arac sayilari ortak talep ayarlarindan hesaplanir.
+# Yol aginda iki ana yol ve alti yan yol rotasi bulunur.
+expected = {}
+
+for scenario_id, scenario in config["scenarios"].items():
+
+    total = 0
+
+    for period in scenario["demand_periods"]:
+
+        period_duration = (
+            period["end_s"] - period["start_s"]
+        )
+
+        hourly_demand = (
+            2 * period["main_vehs_per_hour"]
+            + 6 * period["side_vehs_per_hour"]
+        )
+
+        total += hourly_demand * period_duration / 3600
+
+    expected[scenario_id] = int(total)
 
 # Olcum yapilacak tum giris seritleri.
 lane_ids = [

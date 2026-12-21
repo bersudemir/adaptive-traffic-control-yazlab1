@@ -1,0 +1,42 @@
+
+{
+  "description": "Kavsak ve yol grubu bazinda ortalama kuyruk yogunluk esikleri.",
+  "calibration": {
+    "reference_scenario": "S1",
+    "reference_seed": 42,
+    "warmup_s": 300,
+    "window_size_s": 10
+  },
+  "junctions": {
+    "J1": {
+      "main": {
+        "low": 2,
+        "high": 9
+      },
+      "side": {
+        "low": 1,
+        "high": 3
+      }
+    },
+    "J2": {
+      "main": {
+        "low": 3,
+        "high": 14
+      },
+      "side": {
+        "low": 1,
+        "high": 2.5
+      }
+    },
+    "J3": {
+      "main": {
+        "low": 1,
+        "high": 5
+      },
+      "side": {
+        "low": 1,
+        "high": 3
+      }
+    }
+  }
+}

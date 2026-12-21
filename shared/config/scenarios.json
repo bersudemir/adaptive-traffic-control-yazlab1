@@ -1,21 +1,57 @@
 
 {
-  "description": "Trafik senaryolarinin ortak sure ve yol aksama ayarlari.",
+  "description": "Trafik senaryolarinin ortak sure, arac talebi ve yol aksama ayarlari.",
   "simulation_duration_s": 1800,
   "scenarios": {
     "S1": {
       "name": "Normal trafik",
       "route_file": "simulation/routes/S1.rou.xml",
+      "demand_periods": [
+        {
+          "start_s": 0,
+          "end_s": 1800,
+          "main_vehs_per_hour": 450,
+          "side_vehs_per_hour": 150
+        }
+      ],
       "disruption": null
     },
     "S2": {
-      "name": "Yuksek trafik talebi",
+      "name": "Ani trafik talebi artisi",
       "route_file": "simulation/routes/S2.rou.xml",
+      "demand_periods": [
+        {
+          "start_s": 0,
+          "end_s": 600,
+          "main_vehs_per_hour": 450,
+          "side_vehs_per_hour": 150
+        },
+        {
+          "start_s": 600,
+          "end_s": 1200,
+          "main_vehs_per_hour": 900,
+          "side_vehs_per_hour": 150
+        },
+        {
+          "start_s": 1200,
+          "end_s": 1800,
+          "main_vehs_per_hour": 450,
+          "side_vehs_per_hour": 150
+        }
+      ],
       "disruption": null
     },
     "S3": {
       "name": "Gecici serit kapanmasi",
       "route_file": "simulation/routes/S3.rou.xml",
+      "demand_periods": [
+        {
+          "start_s": 0,
+          "end_s": 1800,
+          "main_vehs_per_hour": 450,
+          "side_vehs_per_hour": 150
+        }
+      ],
       "disruption": {
         "type": "lane_closure",
         "junction_id": "J2",

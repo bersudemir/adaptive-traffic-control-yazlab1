@@ -10,12 +10,28 @@
     <route id="J2_side_south" edges="640977279#1 439891253#0" />
     <route id="J3_side_north" edges="-1392830028#1 -624440775#11" />
     <route id="J3_side_south" edges="624440775#10 1392830028#0" />
-    <flow id="S2_main_forward" type="car" route="main_forward" begin="0" end="1800" vehsPerHour="900" departLane="best" departSpeed="max" />
-    <flow id="S2_main_backward" type="car" route="main_backward" begin="0" end="1800" vehsPerHour="900" departLane="best" departSpeed="max" />
-    <flow id="S2_J1_side_north" type="car" route="J1_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
-    <flow id="S2_J1_side_south" type="car" route="J1_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
-    <flow id="S2_J2_side_north" type="car" route="J2_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
-    <flow id="S2_J2_side_south" type="car" route="J2_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
-    <flow id="S2_J3_side_north" type="car" route="J3_side_north" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
-    <flow id="S2_J3_side_south" type="car" route="J3_side_south" begin="0" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_main_forward_p0" type="car" route="main_forward" begin="0" end="600" vehsPerHour="450" departLane="best" departSpeed="max" />
+    <flow id="S2_main_backward_p0" type="car" route="main_backward" begin="0" end="600" vehsPerHour="450" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_north_p0" type="car" route="J1_side_north" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_south_p0" type="car" route="J1_side_south" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_north_p0" type="car" route="J2_side_north" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_south_p0" type="car" route="J2_side_south" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_north_p0" type="car" route="J3_side_north" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_south_p0" type="car" route="J3_side_south" begin="0" end="600" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_main_forward_p1" type="car" route="main_forward" begin="600" end="1200" vehsPerHour="900" departLane="best" departSpeed="max" />
+    <flow id="S2_main_backward_p1" type="car" route="main_backward" begin="600" end="1200" vehsPerHour="900" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_north_p1" type="car" route="J1_side_north" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_south_p1" type="car" route="J1_side_south" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_north_p1" type="car" route="J2_side_north" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_south_p1" type="car" route="J2_side_south" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_north_p1" type="car" route="J3_side_north" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_south_p1" type="car" route="J3_side_south" begin="600" end="1200" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_main_forward_p2" type="car" route="main_forward" begin="1200" end="1800" vehsPerHour="450" departLane="best" departSpeed="max" />
+    <flow id="S2_main_backward_p2" type="car" route="main_backward" begin="1200" end="1800" vehsPerHour="450" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_north_p2" type="car" route="J1_side_north" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J1_side_south_p2" type="car" route="J1_side_south" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_north_p2" type="car" route="J2_side_north" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J2_side_south_p2" type="car" route="J2_side_south" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_north_p2" type="car" route="J3_side_north" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
+    <flow id="S2_J3_side_south_p2" type="car" route="J3_side_south" begin="1200" end="1800" vehsPerHour="150" departLane="best" departSpeed="max" />
 </routes>

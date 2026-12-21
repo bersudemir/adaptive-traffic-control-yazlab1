@@ -2,3 +2,5 @@
 .vscode/
 __pycache__/
 *.pyc
+# Local simulation outputs
+experiments/results/
