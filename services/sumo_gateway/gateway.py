@@ -30,7 +30,9 @@ class SumoGateway:
         self, scenario_id, control_mode, seed,
         publish_message, duration=None,
         command_consumer=None, flush_messages=None,
+        gui=False
     ):
+        self.gui = gui
         self.settings = load_json("shared/config/settings.json")
         config = load_json("shared/config/scenarios.json")
 
@@ -125,10 +127,11 @@ class SumoGateway:
         if self.lockstep and self.flush is None:
             raise ValueError("Lockstep flush fonksiyonu gerektirir.")
 
-
+    
     def start_sumo(self):
 
-        binary = "sumo"
+        # Grafik arayuz veya headless SUMO secimi.
+        binary = "sumo-gui" if self.gui else "sumo"
 
         if os.name == "nt":
             binary += ".exe"
@@ -158,6 +161,18 @@ class SumoGateway:
             "--tripinfo-output.write-unfinished", "true",
             "--summary-output", str(self.summary_path)
         ]
+
+        # GUI'ye ozel baslatma ve goruntuleme ayarlari.
+        if self.gui:
+            command.extend([
+                "--start",
+                "--delay", "100"
+            ])
+
+        print(
+            f"[SUMO] Mode: {'GUI' if self.gui else 'HEADLESS'}",
+            flush=True
+        )
 
         traci.start(command)
 
@@ -216,7 +231,7 @@ class SumoGateway:
                 applied_sim_time=result["applied_sim_time_s"]
             )
 
-
+    
     def publish_measurements(self):
         pending = self.controller.get_pending_plans()
 
@@ -415,7 +430,7 @@ class SumoGateway:
             if self.lockstep:
                 self.finish_pending_commands()
 
-
+           
             # SUMO kapanmadan önce anlık sonuçlar alınır.
             self.performance_result = self.performance.get_results()
 
@@ -464,12 +479,14 @@ def run_gateway(
     scenario_id, control_mode, seed,
     publish_message, duration=None,
     command_consumer=None, flush_messages=None,
+    gui=False
 ):
 
     gateway = SumoGateway(
         scenario_id, control_mode, seed,
         publish_message, duration,
         command_consumer, flush_messages,
+        gui=gui
     )
 
     return gateway.run()

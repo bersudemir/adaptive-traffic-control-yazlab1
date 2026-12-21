@@ -46,6 +46,12 @@ def parse_args(settings):
         action="store_true"
     )
 
+    # Istege bagli grafik arayuz destegi.
+    parser.add_argument(
+        "--gui",
+        action="store_true",
+        help="SUMO grafik arayuzu ile calistir."
+    )
 
     args = parser.parse_args()
 
@@ -93,6 +99,7 @@ def main():
             duration=args.duration,
             command_consumer=consumer,
             flush_messages=producer.flush,
+            gui=args.gui
         )
 
         producer.flush()
