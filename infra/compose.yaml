@@ -98,9 +98,13 @@ services:
       CLICKHOUSE_PASSWORD: traffic_password
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
 
+    
     volumes:
       # veritabanı kayıtlarının kalıcı olması icin
       - clickhouse_data:/var/lib/clickhouse
+
+      # veritabanı tablolarının ilk kurulumda olusturulması
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
     healthcheck:
       test: ["CMD", "clickhouse-client", "--user", "traffic_user", "--password", "traffic_password", "--query", "SELECT 1"]
@@ -108,6 +112,30 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # kafka mesajlarının clickhousea kaydedilmesi
+  clickhouse-writer:
+    build:
+      context: ..
+      dockerfile: infra/clickhouse-writer/Dockerfile
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+
+    environment:
+      KAFKA_ENV: docker
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_USER: traffic_user
+      CLICKHOUSE_PASSWORD: traffic_password
+      CLICKHOUSE_DB: traffic
+
+    
 
 volumes:
   kafka_data:
