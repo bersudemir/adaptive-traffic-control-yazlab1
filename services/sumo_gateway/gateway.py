@@ -127,7 +127,7 @@ class SumoGateway:
         if self.lockstep and self.flush is None:
             raise ValueError("Lockstep flush fonksiyonu gerektirir.")
 
-    
+
     def start_sumo(self):
 
         # Grafik arayuz veya headless SUMO secimi.
@@ -231,7 +231,7 @@ class SumoGateway:
                 applied_sim_time=result["applied_sim_time_s"]
             )
 
-    
+
     def publish_measurements(self):
         pending = self.controller.get_pending_plans()
 
@@ -430,7 +430,7 @@ class SumoGateway:
             if self.lockstep:
                 self.finish_pending_commands()
 
-           
+
             # SUMO kapanmadan önce anlık sonuçlar alınır.
             self.performance_result = self.performance.get_results()
 

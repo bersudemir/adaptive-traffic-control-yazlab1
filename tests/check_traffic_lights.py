@@ -1,4 +1,5 @@
-
+# SUMO yol agindaki trafik isigi kontrolorlerini,
+# cadde isimlerini ve faz sayilarini listeler.
 import sumolib
 
 net = sumolib.net.readNet(

@@ -1,23 +1,29 @@
-
-# Uc kavsak icin P0, P1 ve P2 sinyal planlarini olusturur.
+# Uc kavsak icin sinyal planlarini olusturur.
 # Mevcut sinyal durumlarini ve guvenlik fazlarini korur.
 
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import sumolib
 
+
 with open("shared/config/junctions.json", encoding="utf-8") as file:
     config = json.load(file)
+
+with open("shared/config/settings.json", encoding="utf-8") as file:
+    settings = json.load(file)
+
+control = settings["control"]
+
+green_shift = control["green_shift_s"]
+expected_cycle = control["cycle_duration_s"]
+available_plans = control["available_plan_ids"]
 
 net = sumolib.net.readNet(
     config["network_file"],
     withPrograms=True
 )
-
-# Ana ve yan yol arasinda aktarilacak yesil sure.
-green_shift = 15
 
 output_dir = Path("simulation/signals")
 output_dir.mkdir(parents=True, exist_ok=True)
@@ -35,7 +41,6 @@ for junction in config["junctions"]:
     tls_id = junction["tls_id"]
     tls = net.getTLS(tls_id)
 
-    # SUMO'nun mevcut sinyal programini al.
     original_program = tls.getPrograms()["0"]
     original_phases = original_program.getPhases()
 
@@ -45,27 +50,33 @@ for junction in config["junctions"]:
 
     cycle_duration = sum(original_durations)
 
+    if cycle_duration != expected_cycle:
+        raise ValueError("Orijinal cycle suresi uyumsuz.")
+
     print("\nKavsak:", junction["junction_id"])
 
-    for plan_id in ["P0", "P1", "P2"]:
+    for plan_id in available_plans:
 
         durations = original_durations.copy()
 
-        # Ana yolun yesil suresini artir.
+        # Ana yol oncelikli plan.
         if plan_id == "P1":
             durations[0] += green_shift
             durations[2] -= green_shift
 
-        # Yan yolun yesil suresini artir.
+        # Yan yol oncelikli plan.
         elif plan_id == "P2":
             durations[0] -= green_shift
             durations[2] += green_shift
 
-        # Cevrim suresinin degismedigini kontrol et.
-        assert sum(durations) == cycle_duration
+        elif plan_id != "P0":
+            raise ValueError("Desteklenmeyen sinyal plani.")
 
-        # Tum faz sureleri pozitif olmali.
-        assert all(duration > 0 for duration in durations)
+        if sum(durations) != expected_cycle:
+            raise ValueError("Cycle suresi degistirilemez.")
+
+        if not all(duration > 0 for duration in durations):
+            raise ValueError("Faz sureleri pozitif olmali.")
 
         program = ET.SubElement(root, "tlLogic", {
             "id": tls_id,
@@ -74,7 +85,7 @@ for junction in config["junctions"]:
             "offset": "0"
         })
 
-        # Sinyal durumlarini koru, sadece sureleri degistir.
+        # Sinyal durumlari aynen korunur.
         for index, phase in enumerate(original_phases):
 
             ET.SubElement(program, "phase", {
@@ -87,7 +98,13 @@ for junction in config["junctions"]:
 
         plan_count += 1
 
-# Sinyal programlarini XML dosyasina kaydet.
+expected_count = (
+    len(config["junctions"]) * len(available_plans)
+)
+
+if plan_count != expected_count:
+    raise ValueError("Sinyal programi sayisi uyumsuz.")
+
 tree = ET.ElementTree(root)
 ET.indent(tree, space="    ")
 
@@ -98,8 +115,6 @@ tree.write(
     encoding="utf-8",
     xml_declaration=True
 )
-
-assert plan_count == 9
 
 print("\n" + "=" * 60)
 print("Olusturulan sinyal programi:", plan_count)
