@@ -167,6 +167,46 @@ services:
 
     
 
+  # adaptif trafik kontrol kararlarının üretilmesi
+  decision-service:
+    build:
+      context: ..
+      dockerfile: services/decision_service/Dockerfile
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+
+    command: ["--kafka-environment", "docker"]
+
+  # SUMO simülasyonu ve Kafka veri aktarımı
+  sumo-gateway:
+    build:
+      context: ..
+      dockerfile: services/sumo_gateway/Dockerfile
+
+    profiles:
+      - simulation
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+      decision-service:
+        condition: service_started
+
+    volumes:
+      - ../experiments/results:/app/experiments/results
+
+    command: ["--kafka-environment", "docker"]
+
 volumes:
   kafka_data:
   spark_ivy:
