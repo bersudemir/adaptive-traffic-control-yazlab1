@@ -18,7 +18,8 @@
       "raw": "traffic.raw",
       "metrics": "traffic.metrics",
       "commands": "traffic.commands",
-      "events": "traffic.events"
+      "events": "traffic.events",
+      "performance": "traffic.performance"
     },
     "partitions": 1,
     "replication_factor": 1,

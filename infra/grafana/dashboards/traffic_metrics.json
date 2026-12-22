@@ -1,0 +1,553 @@
+{
+  "uid": "traffic-metrics",
+  "title": "Traffic Metrics",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "5s",
+  "tags": [
+    "traffic-control"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Average Vehicle Count",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_vehicle_count AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Average Queue Length",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_queue_length AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Average Waiting Time",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_waiting_time_s AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Mean Speed",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    mean_speed_mps AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Occupancy",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    occupancy_pct AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Approach Queue Length",
+      "type": "xychart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_east') AS main_east,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_west') AS main_west,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_north') AS side_north,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_south') AS side_south\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\n    AND approach_id IN (${approach_id:sqlstring})\nGROUP BY sim_time_s\nORDER BY sim_time_s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "custom": {
+            "show": "both",
+            "lineWidth": 2,
+            "pointSize": {
+              "fixed": 5
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "simulation_time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "seriesMapping": "auto",
+        "series": [],
+        "legend": {
+          "showLegend": true,
+          "placement": "bottom",
+          "displayMode": "list"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(simulation_time|${approach_id:regex})$"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "scenario_id",
+        "label": "Scenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "definition": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "control_mode",
+        "label": "Control Mode",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT control_mode\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY control_mode",
+        "definition": "SELECT DISTINCT control_mode\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY control_mode",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "seed",
+        "label": "Seed",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\nORDER BY seed",
+        "definition": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\nORDER BY seed",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "run_id",
+        "label": "Run ID",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT run_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY run_id",
+        "definition": "SELECT DISTINCT run_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY run_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "junction_id",
+        "label": "Junction",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\nORDER BY junction_id",
+        "definition": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\nORDER BY junction_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "approach_id",
+        "label": "Approach",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT approach_id\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY approach_id",
+        "definition": "SELECT DISTINCT approach_id\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY approach_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  }
+}

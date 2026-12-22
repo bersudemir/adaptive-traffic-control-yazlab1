@@ -166,7 +166,11 @@ try:
             break
 
         # Kafka mesaji byte biciminden Python sozlugune donusturulur.
-        message = json.loads(record.value().decode("utf-8"))
+        try:
+            message = json.loads(record.value().decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            print(f"[WARNING] Invalid JSON at offset={record.offset()}")
+            continue
 
         # Yalnizca secilen simulasyona ait mesajlar incelenir.
         if message["run_id"] != target_run_id:

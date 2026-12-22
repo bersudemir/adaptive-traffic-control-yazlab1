@@ -85,8 +85,132 @@ services:
       - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1
       - /app/spark/traffic_stream.py
 
+  # trafik verilerinin analitik olarak saklanmasi
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+
+    environment:
+      CLICKHOUSE_DB: traffic
+      CLICKHOUSE_USER: traffic_user
+      CLICKHOUSE_PASSWORD: traffic_password
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+
+    
+    volumes:
+      # veritabanı kayıtlarının kalıcı olması icin
+      - clickhouse_data:/var/lib/clickhouse
+
+      # veritabanı tablolarının ilk kurulumda olusturulması
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "traffic_user", "--password", "traffic_password", "--query", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # kafka mesajlarının clickhousea kaydedilmesi
+  clickhouse-writer:
+    build:
+      context: ..
+      dockerfile: infra/clickhouse-writer/Dockerfile
+
+    # gecici servis hatalarında yeniden baslatılması
+    restart: on-failure
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+
+    environment:
+      KAFKA_ENV: docker
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_USER: traffic_user
+      CLICKHOUSE_PASSWORD: traffic_password
+      CLICKHOUSE_DB: traffic
+
+  # trafik verilerinin görsellestirilmesi
+  grafana:
+    build:
+      context: ..
+      dockerfile: infra/grafana/Dockerfile
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+
+    volumes:
+      # dashboard ve grafana ayarlarının kalıcı olması
+      - grafana_data:/var/lib/grafana
+
+      # veri kaynagının otomatik tanımlanması
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+      # dashboard dosyalarına erişim
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+
+    
+
+  # adaptif trafik kontrol kararlarının üretilmesi
+  decision-service:
+    build:
+      context: ..
+      dockerfile: services/decision_service/Dockerfile
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+
+    command: ["--kafka-environment", "docker"]
+
+  # SUMO simülasyonu ve Kafka veri aktarımı
+  sumo-gateway:
+    build:
+      context: ..
+      dockerfile: services/sumo_gateway/Dockerfile
+
+    profiles:
+      - simulation
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+      decision-service:
+        condition: service_started
+
+    volumes:
+      - ../experiments/results:/app/experiments/results
+
+    command: ["--kafka-environment", "docker"]
+
 volumes:
   kafka_data:
   spark_ivy:
   spark_state:
+  clickhouse_data:
+  grafana_data:
 

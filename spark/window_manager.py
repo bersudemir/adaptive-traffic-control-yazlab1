@@ -390,6 +390,11 @@ class WindowManager:
         ))
 
     def add_outbox_message(self, message):
+        if message["message_type"] == "performance":
+            kafka_key = message["stream_id"]
+        else:
+            kafka_key = message["junction_id"]
+
         # metrik mesajını gönderimden once kaydet
         self.connection.execute("""
             INSERT INTO metrics_outbox (
@@ -401,7 +406,7 @@ class WindowManager:
             VALUES (?, ?, ?, ?)
         """, (
             message["message_id"],
-            message["junction_id"],
+            kafka_key,
             json.dumps(message, ensure_ascii=False, allow_nan=False),
             message["processed_at_utc"]
         ))
