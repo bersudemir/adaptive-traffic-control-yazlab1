@@ -1,0 +1,349 @@
+{
+  "uid": "scenario-comparison",
+  "title": "Scenario Comparison",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "5s",
+  "tags": [
+    "traffic-control"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Average Queue Length",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    round(avgOrNull(avg_queue_length), 2) AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "control_mode",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Average Waiting Time",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    round(avgOrNull(avg_waiting_time_s), 2) AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "control_mode",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Mean Speed",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    round(avgOrNull(mean_speed_mps), 2) AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "control_mode",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Occupancy",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    round(avgOrNull(occupancy_pct), 2) AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "control_mode",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Average Vehicle Count",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    round(avgOrNull(avg_vehicle_count), 2) AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "control_mode",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Experiment Summary",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "WITH complete_runs AS (\n    SELECT run_id\n    FROM traffic.junction_metrics FINAL\n    WHERE scenario_id = ${scenario_id:sqlstring}\n      AND seed = toInt64(${seed:sqlstring})\n      AND control_mode IN ('fixed', 'adaptive')\n      AND complete = true\n      AND junction_id IN ('J1', 'J2', 'J3')\n      AND window_id BETWEEN 0 AND 179\n    GROUP BY run_id\n    HAVING count() = 540\n       AND uniqExact(junction_id) = 3\n       AND uniqExact(tuple(junction_id, window_id)) = 540\n       AND uniqExact(control_mode) = 1\n)\nSELECT\n    control_mode,\n    uniqExact(run_id) AS experiment_count,\ncount() AS window_count,\nround(avgOrNull(avg_queue_length), 2) AS avg_queue_length,\nround(avgOrNull(avg_waiting_time_s), 2) AS avg_waiting_time_s,\nround(avgOrNull(mean_speed_mps), 2) AS mean_speed_mps\nFROM traffic.junction_metrics FINAL\nWHERE run_id IN (SELECT run_id FROM complete_runs)\n  AND scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\n  AND junction_id = ${junction_id:sqlstring}\n  AND complete = true\n  AND window_id BETWEEN 0 AND 179\nGROUP BY control_mode\nORDER BY control_mode"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "scenario_id",
+        "label": "Scenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "definition": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "seed",
+        "label": "Seed",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY seed",
+        "definition": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY seed",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "junction_id",
+        "label": "Junction",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY junction_id",
+        "definition": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY junction_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  }
+}

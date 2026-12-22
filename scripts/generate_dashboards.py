@@ -30,8 +30,8 @@ SELECT
     sim_time_s AS simulation_time,
     {column} AS value
 FROM traffic.junction_metrics FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${{run_id:sqlstring}}
+  AND junction_id = ${{junction_id:sqlstring}}
 ORDER BY sim_time_s
 """.strip()
 
@@ -101,8 +101,9 @@ SELECT
     maxIfOrNull(avg_queue_length, approach_id = 'side_north') AS side_north,
     maxIfOrNull(avg_queue_length, approach_id = 'side_south') AS side_south
 FROM traffic.approach_metrics FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
+    AND approach_id IN (${approach_id:sqlstring})
 GROUP BY sim_time_s
 ORDER BY sim_time_s
 """.strip()
@@ -117,6 +118,16 @@ ORDER BY sim_time_s
     )
 
     panel["targets"] = [create_target(query)]
+    panel["transformations"] = [
+        {
+            "id": "filterFieldsByName",
+            "options": {
+                "include": {
+                    "pattern": "^(simulation_time|${approach_id:regex})$"
+                }
+            }
+        }
+    ]
     panel["options"]["legend"]["showLegend"] = True
     panel["options"]["legend"]["placement"] = "bottom"
     panel["options"]["legend"]["displayMode"] = "list"
@@ -159,7 +170,7 @@ def create_dashboard(uid, title, panels):
         "tags": ["traffic-control"],
         "panels": panels,
         "templating": {
-            "list": []
+            "list": create_variables()
         },
         "time": {
             "from": "now-1h",
@@ -167,6 +178,229 @@ def create_dashboard(uid, title, panels):
         }
     }
 
+# dashboard filtrelerinin ortak ayarlari
+def create_variable(name, label, query):
+    return {
+        "name": name,
+        "label": label,
+        "type": "query",
+        "datasource": DATASOURCE,
+        "query": query,
+        "definition": query,
+        "refresh": 1,
+        "sort": 1,
+        "multi": False,
+        "includeAll": False,
+        "options": [],
+        "current": {}
+    }
+
+
+# filtrelerin birbirine bagli olarak olusturulması
+def create_variables():
+    return [
+        create_variable(
+            "scenario_id",
+            "Scenario",
+            """
+SELECT DISTINCT scenario_id
+FROM traffic.junction_metrics FINAL
+ORDER BY scenario_id
+""".strip()
+        ),
+        create_variable(
+            "control_mode",
+            "Control Mode",
+            """
+SELECT DISTINCT control_mode
+FROM traffic.junction_metrics FINAL
+WHERE scenario_id = ${scenario_id:sqlstring}
+ORDER BY control_mode
+""".strip()
+        ),
+        create_variable(
+            "seed",
+            "Seed",
+            """
+SELECT DISTINCT toString(seed) AS seed
+FROM traffic.junction_metrics FINAL
+WHERE scenario_id = ${scenario_id:sqlstring}
+  AND control_mode = ${control_mode:sqlstring}
+ORDER BY seed
+""".strip()
+        ),
+        create_variable(
+            "run_id",
+            "Run ID",
+            """
+SELECT DISTINCT run_id
+FROM traffic.junction_metrics FINAL
+WHERE scenario_id = ${scenario_id:sqlstring}
+  AND control_mode = ${control_mode:sqlstring}
+  AND seed = toInt64(${seed:sqlstring})
+ORDER BY run_id
+""".strip()
+        ),
+        create_variable(
+            "junction_id",
+            "Junction",
+            """
+SELECT DISTINCT junction_id
+FROM traffic.junction_metrics FINAL
+WHERE run_id = ${run_id:sqlstring}
+ORDER BY junction_id
+""".strip()
+        )
+    ]
+
+# secilen kavsaga ait yaklaşımların filtrelenmesi
+def create_approach_variable():
+    variable = create_variable(
+        "approach_id",
+        "Approach",
+        """
+SELECT DISTINCT approach_id
+FROM traffic.approach_metrics FINAL
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
+ORDER BY approach_id
+""".strip()
+    )
+
+    variable["multi"] = True
+    variable["includeAll"] = True
+    variable["current"] = {
+        "text": "All",
+        "value": "$__all"
+    }
+
+    return variable
+
+# deneysel karsılaştırma filtreleri
+def create_comparison_variables():
+    return [
+        create_variable(
+            "scenario_id",
+            "Scenario",
+            """
+SELECT DISTINCT scenario_id
+FROM traffic.junction_metrics FINAL
+ORDER BY scenario_id
+""".strip()
+        ),
+        create_variable(
+            "seed",
+            "Seed",
+            """
+SELECT DISTINCT toString(seed) AS seed
+FROM traffic.junction_metrics FINAL
+WHERE scenario_id = ${scenario_id:sqlstring}
+ORDER BY seed
+""".strip()
+        ),
+        create_variable(
+            "junction_id",
+            "Junction",
+            """
+SELECT DISTINCT junction_id
+FROM traffic.junction_metrics FINAL
+WHERE scenario_id = ${scenario_id:sqlstring}
+  AND seed = toInt64(${seed:sqlstring})
+ORDER BY junction_id
+""".strip()
+        )
+    ]
+
+# fixed ve adaptive metriklerinin sutun grafigi
+def create_comparison_panel(panel_id, title, column, unit, x, y):
+    query = create_comparison_query(
+        f"round(avgOrNull({column}), 2) AS value"
+    )
+
+    return {
+        "id": panel_id,
+        "title": title,
+        "type": "barchart",
+        "datasource": DATASOURCE,
+        "gridPos": {
+            "x": x,
+            "y": y,
+            "w": 12,
+            "h": 9
+        },
+        "targets": [create_target(query)],
+        "fieldConfig": {
+            "defaults": {
+                "unit": unit,
+                "decimals": 2,
+                "min": 0
+            },
+            "overrides": []
+        },
+        "options": {
+            "xField": "control_mode",
+            "orientation": "vertical",
+            "stacking": "none",
+            "showValue": "always",
+            "legend": {
+                "showLegend": False
+            },
+            "tooltip": {
+                "mode": "single"
+            }
+        }
+    }
+
+# deneysel karsılaştırma dashboardu
+def create_comparison_dashboard():
+    metrics = [
+        ("Average Queue Length", "avg_queue_length", "none"),
+        ("Average Waiting Time", "avg_waiting_time_s", "s"),
+        ("Mean Speed", "mean_speed_mps", "velocityms"),
+        ("Occupancy", "occupancy_pct", "percent"),
+        ("Average Vehicle Count", "avg_vehicle_count", "none")
+    ]
+
+    panels = []
+
+    for index, (title, column, unit) in enumerate(metrics):
+        panels.append(
+            create_comparison_panel(
+                panel_id=index + 1,
+                title=title,
+                column=column,
+                unit=unit,
+                x=(index % 2) * 12,
+                y=(index // 2) * 9
+            )
+        )
+
+    summary_query = create_comparison_query(
+        """
+uniqExact(run_id) AS experiment_count,
+count() AS window_count,
+round(avgOrNull(avg_queue_length), 2) AS avg_queue_length,
+round(avgOrNull(avg_waiting_time_s), 2) AS avg_waiting_time_s,
+round(avgOrNull(mean_speed_mps), 2) AS mean_speed_mps
+""".strip()
+    )
+
+    panels.append(
+        create_table_panel(
+            6, "Experiment Summary",
+            summary_query, 12, 18, 12, 9
+        )
+    )
+
+    dashboard = create_dashboard(
+        "scenario-comparison",
+        "Scenario Comparison",
+        panels
+    )
+
+    dashboard["templating"]["list"] = create_comparison_variables()
+
+    return dashboard
 
 def create_traffic_dashboard():
     metrics = [
@@ -193,11 +427,14 @@ def create_traffic_dashboard():
     
     panels.append(create_approach_panel())
 
-    return create_dashboard(
+    dashboard = create_dashboard(
         "traffic-metrics",
         "Traffic Metrics",
         panels
     )
+
+    dashboard["templating"]["list"].append(create_approach_variable())
+    return dashboard
 
 
 # sinyal planları ve kontrol kararlarının izlenmesi
@@ -208,8 +445,8 @@ SELECT
     active_plan_id,
     pending_plan_id
 FROM traffic.junction_metrics FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
 ORDER BY sim_time_s DESC
 """.strip()
 
@@ -218,8 +455,8 @@ SELECT
     sim_time_s AS simulation_time_s,
     density_level
 FROM traffic.control_commands FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
 ORDER BY sim_time_s DESC
 """.strip()
 
@@ -232,8 +469,8 @@ SELECT
     density_level,
     reason
 FROM traffic.control_commands FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
 ORDER BY sim_time_s DESC
 """.strip()
 
@@ -247,8 +484,8 @@ SELECT
     applied_sim_time_s,
     reason
 FROM traffic.control_events FINAL
-WHERE run_id = 'n5-test-7a250d8e'
-  AND junction_id = 'J1'
+WHERE run_id = ${run_id:sqlstring}
+  AND junction_id = ${junction_id:sqlstring}
 ORDER BY sim_time_s DESC
 """.strip()
 
@@ -277,6 +514,38 @@ ORDER BY sim_time_s DESC
         panels
     )
 
+# eksiksiz deneylerin karsılaştırmaya dahil edilmesi
+def create_comparison_query(columns):
+    return f"""
+WITH complete_runs AS (
+    SELECT run_id
+    FROM traffic.junction_metrics FINAL
+    WHERE scenario_id = ${{scenario_id:sqlstring}}
+      AND seed = toInt64(${{seed:sqlstring}})
+      AND control_mode IN ('fixed', 'adaptive')
+      AND complete = true
+      AND junction_id IN ('J1', 'J2', 'J3')
+      AND window_id BETWEEN 0 AND 179
+    GROUP BY run_id
+    HAVING count() = 540
+       AND uniqExact(junction_id) = 3
+       AND uniqExact(tuple(junction_id, window_id)) = 540
+       AND uniqExact(control_mode) = 1
+)
+SELECT
+    control_mode,
+    {columns}
+FROM traffic.junction_metrics FINAL
+WHERE run_id IN (SELECT run_id FROM complete_runs)
+  AND scenario_id = ${{scenario_id:sqlstring}}
+  AND seed = toInt64(${{seed:sqlstring}})
+  AND junction_id = ${{junction_id:sqlstring}}
+  AND complete = true
+  AND window_id BETWEEN 0 AND 179
+GROUP BY control_mode
+ORDER BY control_mode
+""".strip()
+
 # dashboard json dosyasi
 def save_dashboard(filename, dashboard):
     DASHBOARD_DIR.mkdir(parents=True, exist_ok=True)
@@ -299,4 +568,8 @@ if __name__ == "__main__":
     save_dashboard(
         "signal_control.json",
         create_control_dashboard()
+    )
+    save_dashboard(
+        "scenario_comparison.json",
+        create_comparison_dashboard()
     )

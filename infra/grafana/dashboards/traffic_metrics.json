@@ -34,7 +34,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_vehicle_count AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_vehicle_count AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -103,7 +103,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_queue_length AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_queue_length AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -172,7 +172,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_waiting_time_s AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    avg_waiting_time_s AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -241,7 +241,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    mean_speed_mps AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    mean_speed_mps AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -310,7 +310,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    occupancy_pct AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    occupancy_pct AS value\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -379,7 +379,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_east') AS main_east,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_west') AS main_west,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_north') AS side_north,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_south') AS side_south\nFROM traffic.approach_metrics FINAL\nWHERE run_id = 'n5-test-7a250d8e'\n  AND junction_id = 'J1'\nGROUP BY sim_time_s\nORDER BY sim_time_s"
+          "rawSql": "SELECT\n    sim_time_s AS simulation_time,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_east') AS main_east,\n    maxIfOrNull(avg_queue_length, approach_id = 'main_west') AS main_west,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_north') AS side_north,\n    maxIfOrNull(avg_queue_length, approach_id = 'side_south') AS side_south\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\n    AND approach_id IN (${approach_id:sqlstring})\nGROUP BY sim_time_s\nORDER BY sim_time_s"
         }
       ],
       "fieldConfig": {
@@ -424,11 +424,127 @@
         "tooltip": {
           "mode": "single"
         }
-      }
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(simulation_time|${approach_id:regex})$"
+            }
+          }
+        }
+      ]
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "scenario_id",
+        "label": "Scenario",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "definition": "SELECT DISTINCT scenario_id\nFROM traffic.junction_metrics FINAL\nORDER BY scenario_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "control_mode",
+        "label": "Control Mode",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT control_mode\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY control_mode",
+        "definition": "SELECT DISTINCT control_mode\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\nORDER BY control_mode",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "seed",
+        "label": "Seed",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\nORDER BY seed",
+        "definition": "SELECT DISTINCT toString(seed) AS seed\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\nORDER BY seed",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "run_id",
+        "label": "Run ID",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT run_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY run_id",
+        "definition": "SELECT DISTINCT run_id\nFROM traffic.junction_metrics FINAL\nWHERE scenario_id = ${scenario_id:sqlstring}\n  AND control_mode = ${control_mode:sqlstring}\n  AND seed = toInt64(${seed:sqlstring})\nORDER BY run_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "junction_id",
+        "label": "Junction",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\nORDER BY junction_id",
+        "definition": "SELECT DISTINCT junction_id\nFROM traffic.junction_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\nORDER BY junction_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "current": {}
+      },
+      {
+        "name": "approach_id",
+        "label": "Approach",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "traffic-clickhouse"
+        },
+        "query": "SELECT DISTINCT approach_id\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY approach_id",
+        "definition": "SELECT DISTINCT approach_id\nFROM traffic.approach_metrics FINAL\nWHERE run_id = ${run_id:sqlstring}\n  AND junction_id = ${junction_id:sqlstring}\nORDER BY approach_id",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
   },
   "time": {
     "from": "now-1h",
