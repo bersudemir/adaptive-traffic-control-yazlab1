@@ -310,7 +310,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    batch_id AS batch,\n    throughput_rps AS throughput\nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\nORDER BY batch_id"
+          "rawSql": "SELECT\n    batch_id AS batch,\n    throughput_rps AS throughput\nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\n  \nORDER BY batch_id"
         }
       ],
       "fieldConfig": {
@@ -379,7 +379,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            input_records AS input,\n            accepted_records AS accepted,\n            rejected_records AS rejected,\n            duplicate_records AS duplicates\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\nORDER BY batch_id"
+          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            input_records AS input,\n            accepted_records AS accepted,\n            rejected_records AS rejected,\n            duplicate_records AS duplicates\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\n  \nORDER BY batch_id"
         }
       ],
       "fieldConfig": {
@@ -448,7 +448,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            completed_windows AS complete,\n            incomplete_windows AS incomplete\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\nORDER BY batch_id"
+          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            completed_windows AS complete,\n            incomplete_windows AS incomplete\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\n  \nORDER BY batch_id"
         }
       ],
       "fieldConfig": {
@@ -517,7 +517,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            100.0 * completed_windows /\n            nullIf(completed_windows + incomplete_windows, 0)\n            AS completion_rate\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\nORDER BY batch_id"
+          "rawSql": "SELECT\n    batch_id AS batch,\n    \n            100.0 * completed_windows /\n            nullIf(completed_windows + incomplete_windows, 0)\n            AS completion_rate\n            \nFROM traffic.system_performance FINAL\nWHERE run_ids = [${run_id:sqlstring}]\n  AND completed_windows + incomplete_windows > 0\nORDER BY batch_id"
         }
       ],
       "fieldConfig": {

@@ -565,12 +565,14 @@ ORDER BY sim_time_s
 """.strip()
 
 def create_batch_panel(panel_id, title, columns, unit, x, y):
+    extra_filter = "AND completed_windows + incomplete_windows > 0" if unit == "percent" else ""
     query = f"""
 SELECT
     batch_id AS batch,
     {columns}
 FROM traffic.system_performance FINAL
 WHERE run_ids = [${{run_id:sqlstring}}]
+  {extra_filter}
 ORDER BY batch_id
 """.strip()
 

@@ -5,9 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import col, from_json
+from pyspark.sql.functions import col
 
-from traffic_schema import raw_schema
 from window_manager import WindowManager
 from traffic_validator import TrafficValidator
 from metrics_calculator import MetricsCalculator
@@ -54,7 +53,6 @@ raw_df = spark.readStream \
 parsed_df = raw_df.select(
     col("key").cast("string").alias("key"),
     col("value").cast("string").alias("raw_payload"),
-    from_json(col("value").cast("string"), raw_schema).alias("data"),
     col("partition"),
     col("offset")
 )
@@ -62,7 +60,6 @@ parsed_df = raw_df.select(
 traffic_df = parsed_df.select(
     "key",
     "raw_payload",
-    "data.*",
     "partition",
     "offset"
 )
