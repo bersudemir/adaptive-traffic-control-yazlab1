@@ -22,7 +22,8 @@ topics = kafka_settings["topics"]
 topic_contracts = {
     topics["metrics"]: "traffic_metrics.schema.json",
     topics["commands"]: "traffic_commands.schema.json",
-    topics["events"]: "traffic_events.schema.json"
+    topics["events"]: "traffic_events.schema.json",
+    topics["performance"]: "traffic_performance.schema.json"
 }
 
 validators = {}
@@ -68,6 +69,38 @@ def reject_duplicate_keys(pairs):
     return result
 
 def validate_semantics(message, kafka_key):
+
+    if message["message_type"] == "performance":
+        if (
+            kafka_key is None
+            or kafka_key.decode("utf-8") != message["stream_id"]
+        ):
+            raise ValueError("Kafka key does not match stream_id")
+
+        classified_records = (
+            message["accepted_records"]
+            + message["rejected_records"]
+            + message["duplicate_records"]
+        )
+
+        if message["input_records"] != classified_records:
+            raise ValueError("Invalid performance record counts")
+
+        expected_throughput = (
+            message["input_records"] * 1000
+            / message["processing_duration_ms"]
+        )
+
+        if not math.isclose(
+            message["throughput_rps"],
+            expected_throughput,
+            rel_tol=1e-6,
+            abs_tol=1e-6
+        ):
+            raise ValueError("Invalid throughput calculation")
+
+        return
+
     # kafka anahtarı ile kavsak kimliginin uyumu
     if kafka_key is None or kafka_key.decode("utf-8") != message["junction_id"]:
         raise ValueError("Kafka key does not match junction_id")

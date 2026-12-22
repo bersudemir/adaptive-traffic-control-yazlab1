@@ -14,6 +14,7 @@ class MetricsProducer:
         kafka_settings = settings["kafka"]
 
         self.topic = kafka_settings["topics"]["metrics"]
+        self.performance_topic = kafka_settings["topics"]["performance"]
         self.delivery_timeout = kafka_settings["producer_delivery_timeout_s"]
 
         self.producer = Producer({
@@ -23,7 +24,7 @@ class MetricsProducer:
             "message.timeout.ms": self.delivery_timeout * 1000
         })
 
-    def publish(self, junction_id, payload):
+    def publish(self, junction_id, payload, topic=None):
         delivery_results = []
 
         # kafka'nın gönderim sonucunu al
@@ -31,7 +32,7 @@ class MetricsProducer:
             delivery_results.append(error)
 
         self.producer.produce(
-            topic=self.topic,
+            topic=topic or self.topic,
             key=junction_id,
             value=payload,
             on_delivery=delivery_callback
@@ -52,10 +53,20 @@ class MetricsProducer:
         pending_messages = manager.get_pending_messages()
 
         for message in pending_messages:
+            payload = json.loads(message["payload"])
+
+            if payload["message_type"] == "performance":
+                topic = self.performance_topic
+            else:
+                topic = self.topic
+
             self.publish(
                 message["junction_id"],
-                message["payload"]
+                message["payload"],
+                topic=topic
             )
+
+
 
             # onaylanan her mesajın durumunu kalıcı olarak güncelle
             manager.mark_message_sent(message["message_id"])
@@ -63,5 +74,6 @@ class MetricsProducer:
 
             print(
                 f"[PUBLISHED] message_id={message['message_id']} "
-                f"junction={message['junction_id']}"
+                f"topic={topic} "
+                f"key={message['junction_id']}"
             )

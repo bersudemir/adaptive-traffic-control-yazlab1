@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Traffic System Performance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_type",
+    "schema_version",
+    "message_id",
+    "stream_id",
+    "batch_id",
+    "run_ids",
+    "input_records",
+    "accepted_records",
+    "rejected_records",
+    "duplicate_records",
+    "completed_windows",
+    "incomplete_windows",
+    "processing_duration_ms",
+    "throughput_rps",
+    "processed_at_utc"
+  ],
+  "properties": {
+    "message_type": {
+      "const": "performance"
+    },
+    "schema_version": {
+      "const": "1.1"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stream_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "batch_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "run_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "input_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "accepted_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rejected_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duplicate_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "completed_windows": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "incomplete_windows": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "processing_duration_ms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "throughput_rps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "processed_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

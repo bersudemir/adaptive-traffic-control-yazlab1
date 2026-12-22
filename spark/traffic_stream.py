@@ -1,5 +1,7 @@
 import json
 import math
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pyspark.sql import SparkSession
@@ -99,15 +101,25 @@ def process_batch(batch_df, batch_id):
             print(f"[BATCH {batch_id}] Already processed")
             return
 
+        batch_started_at = time.perf_counter()
+
+        input_records = 0
         added_records = 0
+        accepted_window_ends = 0
         rejected_records = 0
+        duplicate_records = 0
         completed_windows = 0
         incomplete_windows = 0
+
+        run_ids = set()
 
         # mesajları kafka offset sırasına gore isle
         rows = batch_df.orderBy("partition", "offset").toLocalIterator()
 
         for row in rows:
+
+            input_records += 1
+
             #okunamayan json mesajlarını reddet
             try:
                 message = json.loads(
@@ -136,6 +148,8 @@ def process_batch(batch_df, batch_id):
                 )
                 continue
 
+            run_ids.add(message["run_id"])
+
             message_type = message.get("message_type")
 
             if message_type == "measurement":
@@ -143,6 +157,8 @@ def process_batch(batch_df, batch_id):
 
                 if result == "ADDED":
                     added_records += 1
+                elif result == "DUPLICATE":
+                    duplicate_records += 1
                 else:
                     rejected_records += 1
 
@@ -150,6 +166,8 @@ def process_batch(batch_df, batch_id):
                 result = manager.register_window_end(message)
 
                 if result == "REGISTERED":
+                    accepted_window_ends += 1
+
                     status = manager.finalize_window(
                         message["run_id"],
                         message["junction_id"],
@@ -202,12 +220,59 @@ def process_batch(batch_df, batch_id):
             else:
                 rejected_records += 1
 
-        # batch ve pencere degisikliklerini tek transactionda kaydet
+        processing_duration_ms = max(
+            (time.perf_counter() - batch_started_at) * 1000,
+            0.000001
+        )
+
+        accepted_records = added_records + accepted_window_ends
+
+        throughput_rps = (
+            input_records * 1000 / processing_duration_ms
+        )
+
+        if input_records > 0:
+            performance_message = {
+                "message_type": "performance",
+                "schema_version": settings["schema_version"],
+                "message_id": f"performance-{stream_id}-{batch_id}",
+                "stream_id": stream_id,
+                "batch_id": batch_id,
+                "run_ids": sorted(run_ids),
+                "input_records": input_records,
+                "accepted_records": accepted_records,
+                "rejected_records": rejected_records,
+                "duplicate_records": duplicate_records,
+                "completed_windows": completed_windows,
+                "incomplete_windows": incomplete_windows,
+                "processing_duration_ms": processing_duration_ms,
+                "throughput_rps": throughput_rps,
+                "processed_at_utc": datetime.now(
+                    timezone.utc
+                ).isoformat(
+                    timespec="milliseconds"
+                ).replace("+00:00", "Z")
+            }
+
+            manager.add_outbox_message(performance_message)
+
+        # batch, pencere ve outbox kayıtlarını birlikte kaydet
         manager.mark_batch_processed(stream_id, batch_id)
         manager.connection.commit()
 
-        # transaction tamamlandıktan sonra metrikleri kafka'ya gönder
+        # transaction tamamlandıktan sonra Kafka'ya gönder
         metrics_producer.publish_pending(manager)
+
+        print(
+            f"[PERFORMANCE] batch={batch_id} "
+            f"runs={sorted(run_ids)} "
+            f"input={input_records} "
+            f"accepted={accepted_records} "
+            f"rejected={rejected_records} "
+            f"duplicates={duplicate_records} "
+            f"duration_ms={processing_duration_ms:.2f} "
+            f"throughput_rps={throughput_rps:.2f}"
+        )
 
         print(
             f"[BATCH {batch_id}] "

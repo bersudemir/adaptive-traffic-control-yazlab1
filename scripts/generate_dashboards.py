@@ -546,6 +546,163 @@ GROUP BY control_mode
 ORDER BY control_mode
 """.strip()
 
+
+# kaynak ölçümden ilgili işlem aşamasına kadar geçen süre
+def create_latency_query(table, start_column, end_column, condition="1 = 1"):
+    return f"""
+SELECT
+    sim_time_s AS simulation_time,
+    avg(dateDiff('millisecond', {start_column}, {end_column})) AS value
+FROM traffic.{table} FINAL
+WHERE run_id = ${{run_id:sqlstring}}
+  AND junction_id = ${{junction_id:sqlstring}}
+  AND {condition}
+  AND {start_column} IS NOT NULL
+  AND {end_column} IS NOT NULL
+  AND {end_column} >= {start_column}
+GROUP BY sim_time_s
+ORDER BY sim_time_s
+""".strip()
+
+def create_batch_panel(panel_id, title, columns, unit, x, y):
+    query = f"""
+SELECT
+    batch_id AS batch,
+    {columns}
+FROM traffic.system_performance FINAL
+WHERE run_ids = [${{run_id:sqlstring}}]
+ORDER BY batch_id
+""".strip()
+
+    panel = create_metric_panel(
+        panel_id=panel_id,
+        title=title,
+        column="avg_queue_length",
+        unit=unit,
+        x=x,
+        y=y
+    )
+
+    panel["targets"] = [create_target(query)]
+    panel["fieldConfig"]["overrides"] = [
+        {
+            "matcher": {
+                "id": "byName",
+                "options": "batch"
+            },
+            "properties": [
+                {"id": "unit", "value": "none"},
+                {"id": "decimals", "value": 0}
+            ]
+        }
+    ]
+    panel["options"]["legend"]["showLegend"] = True
+
+    return panel
+
+# sistemin farklı aşamalarındaki gecikmeler
+def create_performance_dashboard():
+    metrics = [
+        (
+            "Spark Processing Latency",
+            "junction_metrics",
+            "source_last_produced_at_utc",
+            "processed_at_utc",
+            "1 = 1"
+        ),
+        (
+            "Decision Latency",
+            "control_commands",
+            "processed_at_utc",
+            "command_created_at_utc",
+            "1 = 1"
+        ),
+        (
+            "KEEP Response Latency",
+            "control_events",
+            "source_last_produced_at_utc",
+            "event_at_utc",
+            "event_type = 'kept'"
+        ),
+        (
+            "SWITCH End-to-End Latency",
+            "control_events",
+            "source_last_produced_at_utc",
+            "applied_at_utc",
+            "event_type = 'applied'"
+        )
+    ]
+
+    panels = []
+
+    for index, (title, table, start, end, condition) in enumerate(metrics):
+        panel = create_metric_panel(
+            panel_id=index + 1,
+            title=title,
+            column="avg_queue_length",
+            unit="ms",
+            x=(index % 2) * 12,
+            y=(index // 2) * 9
+        )
+
+        panel["targets"] = [
+            create_target(
+                create_latency_query(table, start, end, condition)
+            )
+        ]
+
+        panels.append(panel)
+
+    panels.extend([
+        create_batch_panel(
+            5,
+            "System Throughput (records/s)",
+            "throughput_rps AS throughput",
+            "suffix: records/s",
+            0, 18
+        ),
+        create_batch_panel(
+            6,
+            "Record Counts",
+            """
+            input_records AS input,
+            accepted_records AS accepted,
+            rejected_records AS rejected,
+            duplicate_records AS duplicates
+            """,
+            "short",
+            12, 18
+        ),
+        create_batch_panel(
+            7,
+            "Window Completeness",
+            """
+            completed_windows AS complete,
+            incomplete_windows AS incomplete
+            """,
+            "short",
+            0, 27
+        ),
+        create_batch_panel(
+            8,
+            "Window Completion Rate",
+            """
+            100.0 * completed_windows /
+            nullIf(completed_windows + incomplete_windows, 0)
+            AS completion_rate
+            """,
+            "percent",
+            12, 27
+        )
+    ])
+
+    return create_dashboard(
+        "system-performance",
+        "System Performance",
+        panels
+    )
+
+
 # dashboard json dosyasi
 def save_dashboard(filename, dashboard):
     DASHBOARD_DIR.mkdir(parents=True, exist_ok=True)
@@ -573,3 +730,4 @@ if __name__ == "__main__":
         "scenario_comparison.json",
         create_comparison_dashboard()
     )
+    save_dashboard("system_performance.json", create_performance_dashboard())

@@ -115,3 +115,23 @@ CREATE TABLE IF NOT EXISTS traffic.control_events
 )
 ENGINE = ReplacingMergeTree()
 ORDER BY (run_id, junction_id, window_id, message_id);
+
+CREATE TABLE IF NOT EXISTS traffic.system_performance
+(
+    schema_version String,
+    message_id String,
+    stream_id String,
+    batch_id UInt64,
+    run_ids Array(String),
+    input_records UInt64,
+    accepted_records UInt64,
+    rejected_records UInt64,
+    duplicate_records UInt64,
+    completed_windows UInt64,
+    incomplete_windows UInt64,
+    processing_duration_ms Float64,
+    throughput_rps Float64,
+    processed_at_utc DateTime64(3, 'UTC')
+)
+ENGINE = ReplacingMergeTree
+ORDER BY (stream_id, batch_id);

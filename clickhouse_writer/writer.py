@@ -157,6 +157,26 @@ class ClickHouseWriter:
 
         self.insert_rows("control_events", columns, [message])
 
+    def write_performance(self, message):
+        columns = [
+            "schema_version",
+            "message_id",
+            "stream_id",
+            "batch_id",
+            "run_ids",
+            "input_records",
+            "accepted_records",
+            "rejected_records",
+            "duplicate_records",
+            "completed_windows",
+            "incomplete_windows",
+            "processing_duration_ms",
+            "throughput_rps",
+            "processed_at_utc"
+        ]
+
+        self.insert_rows("system_performance", columns, [message])
+
     def write(self, message):
         # mesaj turune gore ilgili tabloya yonlendirme
         message_type = message["message_type"]
@@ -167,6 +187,8 @@ class ClickHouseWriter:
             self.write_command(message)
         elif message_type == "event":
             self.write_event(message)
+        elif message_type == "performance":
+            self.write_performance(message)
         else:
             raise ValueError(f"Unsupported message type: {message_type}")
 
