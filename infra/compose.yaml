@@ -138,6 +138,30 @@ services:
       CLICKHOUSE_PASSWORD: traffic_password
       CLICKHOUSE_DB: traffic
 
+  # trafik verilerinin görsellestirilmesi
+  grafana:
+    build:
+      context: ..
+      dockerfile: infra/grafana/Dockerfile
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+
+    volumes:
+      # dashboard ve grafana ayarlarının kalıcı olması
+      - grafana_data:/var/lib/grafana
+
+      # veri kaynagının otomatik tanımlanması
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
     
 
 volumes:
@@ -145,4 +169,5 @@ volumes:
   spark_ivy:
   spark_state:
   clickhouse_data:
+  grafana_data:
 
