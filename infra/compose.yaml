@@ -162,6 +162,9 @@ services:
       # veri kaynagının otomatik tanımlanması
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
 
+      # dashboard dosyalarına erişim
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+
     
 
 volumes:
