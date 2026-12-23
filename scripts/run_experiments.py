@@ -1,7 +1,6 @@
 import argparse
 import re
 import subprocess
-import sys
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -106,14 +105,18 @@ class ExperimentRunner:
                 save_json(manifest_path, manifest)
 
                 command = [
-                    sys.executable,
-                    "-m", "services.sumo_gateway.main",
+                    "docker", "compose",
+                    "-f", "infra/compose.yaml",
+                    "--profile", "simulation",
+                    "run", "--rm", "--no-deps", "-T",
+                    "sumo-gateway",
                     "--scenario", scenario,
                     "--control-mode", mode,
                     "--seed", str(seed),
                     "--duration",
-                    str(self.config["duration_s"])
-                ]
+                    str(self.config["duration_s"]),
+                    "--kafka-environment", "docker"
+                    ]
 
                 try:
 
