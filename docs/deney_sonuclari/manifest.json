@@ -1,0 +1,301 @@
+{
+    "batch_id": "41ad797a-701a-45aa-9cd5-aa8dfb7f57bf",
+    "created_at_utc": "2026-12-23T10:48:11.392700+00:00",
+    "status": "complete",
+    "config": {
+        "scenarios": [
+            "S1",
+            "S2",
+            "S3"
+        ],
+        "seeds": [
+            42,
+            43,
+            44
+        ],
+        "control_modes": [
+            "fixed",
+            "adaptive"
+        ],
+        "duration_s": 1800,
+        "warmup_s": 300,
+        "minimum_plan_dwell_s": 90
+    },
+    "provenance": {
+        "snapshot_dir": "config_snapshot",
+        "git_commit": "4d9b0e49e8d9cbfa3dfa1d85d3d3570a1b5c2946",
+        "git_dirty": false,
+        "file_hashes": {
+            "shared/config/settings.json": "3773b029a61f1e138a580222511a60ff0a40e90f54f50233c061e1fdfbba309a",
+            "shared/config/scenarios.json": "341ab93498242ab27687343dd8710370d7bebf82582947cb0d834f16e64492ed",
+            "shared/config/junctions.json": "b412c2e358bc827368bb14cc5e735746c43a17e102ed5ae736707776ec3b67da",
+            "shared/config/decision_thresholds.json": "4762e8af3112d686762048b80a69a8474c959bc4a07cc3c89c34c0372f4448b1",
+            "shared/config/experiment_settings.json": "618a28a566a8e0b021779775b746a9b1bd6344da66e6a7ad4f67043d0497f386",
+            "simulation/network/denizli_ulus.net.xml": "96374ff69ae5b5240aa6bd14e1c837261d79f14888459de2571dabcc8e65c6cf",
+            "simulation/routes/S1.rou.xml": "32c5b4ed131d069354649c15957ce75118f6476809dc6f4ed2d72ef9380b8b70",
+            "simulation/routes/S2.rou.xml": "8ee26ef1545be8550b1e7209c1c87b572f07f7ae5df7ff32a6fa171604e7bc0a",
+            "simulation/routes/S3.rou.xml": "c0f13b8c02c116d5a52a0df0f5b6cbc99398ce3058cced7076fb9073cc50f8c5",
+            "simulation/scenarios/S1.sumocfg": "c2bfad99dc4bf7e77fba357db2116b9698e0f104b819f5094c4403670ba2c5c2",
+            "simulation/scenarios/S2.sumocfg": "1ac4f7bac4a2513be53a4efb25a0b92a1b50b97bd4e66d66e566cb50c03e3d74",
+            "simulation/scenarios/S3.sumocfg": "c55094350e9d446fbfade0fa581df0bceb8b429beadc720d4c5041a6963b23a0",
+            "simulation/signals/signal_plans.add.xml": "467005ab8b3deae93446b06ea4ff69286df08676c05eb38fdbca5b5cc6277ecc"
+        }
+    },
+    "plan": [
+        {
+            "scenario_id": "S1",
+            "seed": 42,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 42,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 43,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 43,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 44,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 44,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 42,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 42,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 43,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 43,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 44,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 44,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 42,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 42,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 43,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 43,
+            "control_mode": "adaptive"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 44,
+            "control_mode": "fixed"
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 44,
+            "control_mode": "adaptive"
+        }
+    ],
+    "runs": [
+        {
+            "scenario_id": "S1",
+            "seed": 42,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "38d6f65f-7bc5-441a-a7a8-410461509b71",
+            "log": "logs/run_01.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 42,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "0ec5a927-5098-4f80-a008-38a2a666df26",
+            "log": "logs/run_02.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 43,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "2dc7b16a-0d11-4aec-b243-0003eec20249",
+            "log": "logs/run_03.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 43,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "1e7b28f7-f489-46e2-9093-e4e9f718e564",
+            "log": "logs/run_04.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 44,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "1abf86f4-c56b-4d45-8144-28a07e91b302",
+            "log": "logs/run_05.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S1",
+            "seed": 44,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "c57af9ef-19d1-4ad1-981e-37ed955d3124",
+            "log": "logs/run_06.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 42,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "ccf388fa-6e40-4625-a379-2e325c1248b5",
+            "log": "logs/run_07.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 42,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "b0d44560-10b8-4dcb-ba98-415ee034eb0a",
+            "log": "logs/run_08.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 43,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "c54f5449-47c2-4e98-90b4-2aa0bfe02850",
+            "log": "logs/run_09.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 43,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "77524c7f-7bdf-40f1-9d60-b990fdbc6e99",
+            "log": "logs/run_10.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 44,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "f347ab6e-4c2d-4cbf-ae71-3c8825e3a594",
+            "log": "logs/run_11.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S2",
+            "seed": 44,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "db12673e-821a-44e1-bcfd-101fa16e3c8b",
+            "log": "logs/run_12.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 42,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "6e7d2432-961b-4893-89bb-7921aa6837eb",
+            "log": "logs/run_13.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 42,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "b7e2a1d8-1445-4235-a82d-febfa3bf1817",
+            "log": "logs/run_14.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 43,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "02092795-3d8f-4853-a4a2-0a4ce03a7d3e",
+            "log": "logs/run_15.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 43,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "a6c0c881-acf2-4401-af8a-d9c82649428f",
+            "log": "logs/run_16.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 44,
+            "control_mode": "fixed",
+            "status": "success",
+            "run_id": "34025f17-7c1b-42f9-99e5-9fd976dfcbde",
+            "log": "logs/run_17.log",
+            "exit_code": 0
+        },
+        {
+            "scenario_id": "S3",
+            "seed": 44,
+            "control_mode": "adaptive",
+            "status": "success",
+            "run_id": "8a5aff55-0149-455c-a355-20263d981a03",
+            "log": "logs/run_18.log",
+            "exit_code": 0
+        }
+    ],
+    "finished_at_utc": "2026-12-23T21:43:27.467190+00:00"
+}

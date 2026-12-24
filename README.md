@@ -1,9 +1,12 @@
 # Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
 **Kocaeli Üniversitesi | Teknoloji Fakültesi | Bilişim Sistemleri Mühendisliği**
+
 **Yazılım Geliştirme – I, Proje II | Grup 59 | 2026–2027 Güz**
 
 18 final deneyinin tamamı geçerli olarak tamamlandı. Bu çalışmada adaptif kontrol, sabit zamanlı kontrole göre trafik performansında iyileşme sağlamadı; veri akışı ve otomatik plan uygulaması ise doğrulandı.
+
+[Kurulum](#8-kurulum-ve-çalıştırma) · [Testler](#testler-ve-doğrulama) · [Deneyler](#10-deney-çalıştırma-ve-çıktı-yönetimi) · [Sonuçlar](#11-final-deney-sonuçları) · [Rapor](docs/Grup59_Akademik_Rapor.docx)
 
 ## 1. Amaç ve kapsam
 
@@ -59,6 +62,8 @@ Sekiz Compose servisi içinde `kafka-init` topic oluşturur; diğer servisler ö
 | `traffic.events` | Gateway | Veri kayıt katmanı | Kabul, uygulama, ret, timeout ve diğer kontrol olayları |
 | `traffic.performance` | Spark | Veri kayıt katmanı | İşleme süresi, kayıt sayıları ve pencere bütünlüğü |
 
+Her topic tek partition ve replication factor 1 ile çalışır. `traffic.metrics` kavşak ve yaklaşım tablolarına, diğer üç çıktı topic’i kendi komut, olay ve performans tablolarına yazılır. Ham ölçümler ClickHouse’a doğrudan yazılmaz.
+
 Mesaj sözleşmeleri `shared/contracts/` dizinindedir. Mevcut şema sürümü 1.1'dir. Trafik kontrol mesajlarının anahtarı kavşak kimliğidir. Her koşunun benzersiz `run_id` değeri bulunur.
 
 ## 3. Ortam ve bağımlılıklar
@@ -104,6 +109,14 @@ Test-Path "$env:SUMO_HOME\bin\sumo.exe"
 | `experiments/results/` | Yerel deney çıktıları (Git dışında) |
 
 `settings.json`: örnekleme 1 s, pencere 10 s, Kafka adresleri/topic'leri, 30 s karar timeout, 2 ardışık HIGH pencere, P0 başlangıç planı, 90 s çevrim ve 15 s yeşil süre aktarımı. `experiment_settings.json`: 300 s warmup, 90 s minimum plan çalışma süresi. `decision_thresholds.json`: kavşak bazlı eşikler. `scenarios.json`: trafik talebi, şerit kapanması ve 1800 s koşu süresi.
+
+![SUMO yol ağı — © OpenStreetMap contributors](docs/gorseller/042_sekil_1.png)
+
+*SUMO yol ağı — © OpenStreetMap contributors*
+
+- [Üç kavşağın yakın görünümü](docs/gorseller/044_sekil_2.png)
+
+- [S1 simülasyon görünümü](docs/gorseller/046_sekil_3.png)
 
 ## 5. Trafik senaryoları
 
@@ -264,6 +277,50 @@ docker compose -f infra/compose.yaml down
 
 `down -v` kullanılmamalıdır; kalıcı Kafka, Spark ve ClickHouse verilerini silebilir. Spark checkpoint ve pencere durumu birlikte korunmalıdır.
 
+### Testler ve doğrulama
+
+Testler `tests/` altında bağımsız kontrol betikleri olarak tutulur. Aşağıdaki komutlar proje kökünde, bölüm 3 bağımlılıkları kurulduktan sonra çalıştırılır. Aşağıdaki dört test 24 Aralık 2026 tarihinde yeniden çalıştırılmış ve başarılı sonuç vermiştir.
+
+```powershell
+.\.venv\Scripts\python.exe tests/check_contracts.py
+.\.venv\Scripts\python.exe tests/check_density.py
+.\.venv\Scripts\python.exe tests/check_decision.py
+.\.venv\Scripts\python.exe tests/check_experiment_comparison.py
+```
+
+| Kontrol alanı | Betikler |
+|---|---|
+| Ağ, şerit, bağlantı ve rotalar | `check_connections.py`, `check_lanes.py`, `check_main_routes.py`, `check_side_routes.py`, `check_route.py` |
+| Senaryo ve simülasyon | `check_scenarios.py`, `check_simulation.py`, `check_traffic_lights.py` |
+| Planlar ve güvenli kontrol | `check_signal_plans.py`, `check_signal_control.py`, `check_fixed_control.py`, `check_control_failures.py` |
+| Gateway ve Kafka | `check_gateway.py`, `check_kafka_gateway.py`, `check_kafka_decision.py`, `check_kafka_control.py` |
+| Sözleşme, yoğunluk, karar, karşılaştırma | Yukarıdaki dört komut |
+
+SUMO testleri yerel SUMO ve TraCI, Kafka entegrasyon testleri çalışan Kafka ve uygun test ortamı gerektirir. Canlı final veri ortamında sentetik Kafka testleri çalıştırılmamalıdır. `spark/` altında ayrıca `smoke_test.py`, `kafka_read_test.py`, `json_parse_test.py` ve `message_type_test.py` bulunur; bunlar geliştirme kontrolleridir. `calibrate_thresholds.py` kalibrasyon aracıdır, final eşiklerini değiştirmek için çalıştırılmamalıdır. Güncel doğrulama sonuçları aşağıda verilmiştir; diğer betiklerin tamamı bu tarihte yeniden çalıştırılmamıştır.
+
+#### Güncel test sonuçları (24 Aralık 2026)
+
+| Test | Sonuç |
+|---|---:|
+| [Mesaj sözleşmeleri](tests/check_contracts.py) | 20/20 |
+| [Yoğunluk eşikleri](tests/check_density.py) | 6/6 |
+| [Karar algoritması](tests/check_decision.py) | 15/15 |
+| [Deney karşılaştırması](tests/check_experiment_comparison.py) | 7/7 |
+| Toplam | 48/48 |
+
+[check_signal_plans.py](tests/check_signal_plans.py) ile J1, J2 ve J3 temel programlarının sırasıyla 6, 4 ve 4 fazdan oluştuğu ve 90 saniyelik çevrimleri doğrulandı. [check_scenarios.py](tests/check_scenarios.py) ile üç pilot senaryo tamamlandı; S3 şeridinin 600. saniyede kapanması ve 1200. saniyede açılması doğrulandı. Üç pilotta teleport sayısı sıfırdı. Bu pilotlar final karşılaştırmasına dahil değildir.
+
+#### İki geliştirme bilgisayarında uçtan uca doğrulama
+
+| Kontrol | Gözlenen sonuç |
+|---|---|
+| Bersu, S1 fixed, seed 42, 30 s | Geçerli lockstep; 570 şerit ölçümü, 9 marker, 9 tamamlanmış pencere |
+| Bersu, 24 Aralık S1 fixed, seed 42, 30 s | Geçerli lockstep; 570 ölçüm, 9 marker, 9 olay, 588 Kafka teslimatı |
+| Bersu, S2 adaptive, seed 42, 600 s | Geçerli lockstep; 180 pencere, 4 uygulanan plan değişimi |
+| Neslihan, final batch | 18/18 geçerli koşu, 9.720 tamamlanmış pencere |
+
+24 Aralık kontrolünde ana altyapı `docker compose -f infra/compose.yaml up -d --no-build` ile başlatıldı; servisler hazır olduktan sonra ayrı Gateway koşusu başarıyla tamamlandı. Koşu kimliği: `3c3a0303-840a-4a31-ac26-184b37e8b3d8`. Pilotlar final istatistiklerine dahil değildir. 600 saniyelik S2 pilotu yüksek talep dönemini bütünüyle kapsamaz. İki bilgisayarda çalışma, ayrı bir temiz kurulum kabul testinin tamamlandığı anlamına gelmez. İlk açılışta Writer bağlantı hatası görülmüş ve ClickHouse hazır olduktan sonra servis yeniden başlatılmıştır.
+
 ## 9. Deneysel tasarım ve performans ölçümleri
 
 3 senaryo × 3 seed (42, 43, 44) × 2 kontrol modu = 18 final koşusu. Her koşu 1800 simülasyon saniyesi sürer; 300 s warmup sonrası 1500 s değerlendirme yapılır. Her koşuda altı trafik metriği hesaplanır.
@@ -354,6 +411,10 @@ Her satır üç seed ortalamasıdır. Negatif yüzde, adaptif kontrolün kötül
 
 Üç senaryoda da altı metriğin tamamında adaptif kontrol daha kötü sonuç verdi. En belirgin fark S2 bekleme süresinde görüldü (%32,383 artış). Bu sonuç, seçilen eşik ve planların mevcut trafik talebi için yeterli olmadığını gösteriyor. Güvenli geçiş beklemesi, faza bağlı kuyruk değişimleri ve kavşakların bağımsız karar vermesi olası etkenlerdir; bunların ayrı ayrı etkisi ölçülmedi.
 
+### Kavşak düzeyinde değerlendirme
+
+Warmup sonrasındaki yaklaşım kayıtlarına göre J3 ana yol ortalama kuyruğu S1’de 1,655’ten 3,866’ya, S2’de 2,726’dan 4,894’e, S3’te 2,553’ten 4,177’ye yükselmiştir (fixed → adaptive, araç). Buna karşılık J1 yan yol ortalama kuyruğu üç senaryoda da azalmıştır. Yerel iyileşmenin ağ genelinde iyileşme sağlamadığı görülmektedir. Bu gözlem tek başına nedensellik kanıtı değildir.
+
 ### Sistem performansı
 
 | Ölçüm | Sonuç |
@@ -381,7 +442,57 @@ KEEP yanıt gecikmesi yaklaşık 12 saniyedir; fiziksel plan değişimi değildi
 
 Yol ağı, dokuz sinyal programı, yoğunluk/karar kuralları, güvenli geçiş ve deney karşılaştırma betikleri hedefli testlerle kontrol edildi. Docker pilotları ve 18 final koşusu tamamlandı. Final batch verileri manifest ve ClickHouse CSV dışa aktarımlarıyla arşivlendi.
 
-Grafana Traffic Metrics, Signal Control ve System Performance ekranlarında senaryo, mod, seed, run ID ve kavşak seçilebilir. Scenario Comparison ekranı tam 180 pencereli koşuları seed ve kavşak bazında karşılaştırır; warmup dahil pencere ortalamaları gösterir ve manifest bazında filtrelemez. Bu nedenle akademik final karşılaştırması için yukarıdaki `comparison.csv` sonuçları esas alınır. Final dashboard ekran görüntüleri ayrıca doğrulanmalıdır.
+Grafana Traffic Metrics, Signal Control ve System Performance ekranlarında senaryo, mod, seed, run ID ve kavşak seçilebilir. Scenario Comparison ekranı tam 180 pencereli koşuları seed ve kavşak bazında karşılaştırır; warmup dahil pencere ortalamaları gösterir ve manifest bazında filtrelemez. Bu nedenle akademik final karşılaştırması için yukarıdaki `comparison.csv` sonuçları esas alınır. Aşağıdaki ekran görüntüleri tamamlanmış final koşularından alınmıştır. J1 ve J3 için ayrı Grafana ekran görüntüleri bu pakette bulunmamaktadır; üç kavşağın verileri arşivde mevcuttur.
+
+### Deney kanıtları ve yeniden analiz
+
+[Final manifest](docs/deney_sonuclari/manifest.json) · [Karşılaştırma CSV](docs/deney_sonuclari/comparison.csv) · [84 dosyalık deney arşivi](docs/deney_sonuclari/final_deney_arsivi.zip)
+
+Arşiv 18 koşunun sonuç JSON ve XML dosyalarını, loglarını, yapılandırma kopyalarını ve beş ClickHouse CSV dışa aktarımını içerir. Manifest kaynak commit’i `4d9b0e49e8d9cbfa3dfa1d85d3d3570a1b5c2946`, `git_dirty=false` ve `status=complete` olarak kaydeder. Arşivdeki CSV kayıt sayıları: yaklaşım 38.880, kavşak 9.720, komut 9.720, olay 9.922, sistem performansı 6.461; toplam 74.703. Arşiv mevcut deney klasörünün üzerine açılmamalıdır. CSV dosyaları veritabanı olmadan incelenebilir; arşivi açmak Grafana veritabanını otomatik doldurmaz.
+
+### Deney grafikleri
+
+![Altı metriğin yüzdesel değişimi](docs/gorseller/yuzdesel_degisim.png)
+
+Negatif değer kötüleşmedir. Grafik arşivdeki karşılaştırma CSV dosyasından üretilmiştir.
+
+Her grafik üç seed ortalamasını gösterir.
+
+- [Kuyruk](docs/gorseller/114_grafik_1.png)
+
+- [Bekleme](docs/gorseller/116_grafik_2.png)
+
+- [Seyahat süresi](docs/gorseller/118_grafik_3.png)
+
+- [Throughput](docs/gorseller/120_grafik_4.png)
+
+- [Hız](docs/gorseller/122_grafik_5.png)
+
+- [Duruş sayısı](docs/gorseller/124_grafik_6.png)
+
+### Grafana ekranları
+
+Aşağıdaki ekranlar seçili koşu ve kavşak düzeyindedir; ağ geneli üç seed ortalamalarıyla karıştırılmamalıdır.
+
+- [S3 J2 senaryo karşılaştırması](docs/gorseller/127_sekil_6.png)
+
+- [S2 J2 trafik metrikleri](docs/gorseller/129_sekil_7.png)
+
+- [S2 J2 doluluk ve yaklaşım kuyrukları](docs/gorseller/131_sekil_8.png)
+
+- [S2 J2 aktif plan ve yoğunluk](docs/gorseller/133_sekil_9.png)
+
+- [S2 J2 kontrol olayları](docs/gorseller/135_sekil_10.png)
+
+- [S2 J2 gecikmeler](docs/gorseller/137_sekil_11.png)
+
+- [S2 işlem hızı](docs/gorseller/139_sekil_12.png)
+
+- [S2 pencere bütünlüğü](docs/gorseller/141_sekil_13.png)
+
+[Mimari çizim](docs/gorseller/mimari.png) · [Sonuç özeti](docs/gorseller/sonuc_ozeti.png) · [Tüm görseller](docs/gorseller/) · [Akademik rapor](docs/Grup59_Akademik_Rapor.docx)
+
+S2 / seed 42 / adaptive / J2 ekranında `run_id=b0d44560-10b8-4dcb-ba98-415ee034eb0a` seçilmiştir. 1630. simülasyon saniyesinde kabul edilen P0 → P1 komutu 1718. saniyede uygulanmıştır (88 simülasyon saniyesi). Bu süre UTC uçtan uca gecikmesinden farklıdır. Sistem performansı ekranındaki %100 pencere tamamlanma oranı, final batch toplamındaki 9.720/9.720 pencere ile tutarlıdır.
 
 ## 12. Sınırlılıklar
 
@@ -397,8 +508,6 @@ Grafana Traffic Metrics, Signal Control ve System Performance ekranlarında sena
 - Harita verisi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - [SUMO ve TraCI](https://sumo.dlr.de/docs/), [Apache Kafka](https://kafka.apache.org/), [Apache Spark](https://spark.apache.org/), [ClickHouse](https://clickhouse.com/), [Grafana](https://grafana.com/), [Docker Compose](https://docs.docker.com/compose/).
 - Python bağımlılıkları ilgili requirements dosyalarında sabitlenmiştir.
-- Ders: Yazılım Geliştirme Laboratuvarı I, Proje II, 2026–2027 güz dönemi.
+
 - Bersu Demir — 241307014
 - Neslihan Suçin — 241307097
-- Görev paylaşımı bölüm 2’de açıklanmıştır.
-- Final deneyleri için kaynak kod referansı: `4d9b0e4`.
