@@ -1,9 +1,9 @@
 # Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
-**Yazılım Geliştirme – I | Proje II | Bersu ve Nesli**  
-**Ortak teknik dokümantasyon — 23 Aralık 2026**
+**Kocaeli Üniversitesi | Teknoloji Fakültesi | Bilişim Sistemleri Mühendisliği**
+**Yazılım Geliştirme – I, Proje II | Grup 59 | 2026–2027 Güz**
 
-> Sistem entegrasyonu tamamlanmış, fixed ve adaptive pilot koşuları doğrulanmıştır. Final deneyleri yürütülmektedir; nihai karşılaştırma sonuçları henüz mevcut değildir.
+18 final deneyinin tamamı geçerli olarak tamamlandı. Bu çalışmada adaptif kontrol, sabit zamanlı kontrole göre trafik performansında iyileşme sağlamadı; veri akışı ve otomatik plan uygulaması ise doğrulandı.
 
 ## 1. Amaç ve kapsam
 
@@ -17,26 +17,36 @@ Denizli'de Ulus Caddesi üzerindeki OpenStreetMap kaynaklı üç bağlantılı k
 | J2 | Ulus – Doğan Demircioğlu | 4 | 6 |
 | J3 | Ulus – Bursa | 4 | 6 |
 
-Toplam 19 giriş şeridi izlenir. Ağ ve kavşak eşleştirmeleri `simulation/network/` ve `shared/config/junctions.json` içinde tutulur. Nihai raporda harita kesiti, OSM kaynak atfı ve konum bilgileri ayrıca gösterilecektir.
+Toplam 19 giriş şeridi izlenir. Ağ ve kavşak eşleştirmeleri `simulation/network/` ve `shared/config/junctions.json` içinde tutulur. Harita kaynağı: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 ## 2. Mimari ve görev paylaşımı
 
 ```mermaid
-flowchart LR
-    S[SUMO / TraCI] --> G[SUMO Gateway]
-    G -->|traffic.raw| K[Kafka]
-    K --> SP[Spark Structured Streaming]
-    SP -->|traffic.metrics| D[Kafka / Decision Service]
-    D -->|traffic.commands| G
-    G -->|Sinyal planı| S
-    G -->|traffic.events| W[Kafka / Data Writer]
-    SP -->|traffic.metrics / traffic.performance| W
-    D -->|traffic.commands| W
-    W --> C[ClickHouse]
-    C --> F[Grafana]
+flowchart TB
+    subgraph SIM["Simülasyon ve kontrol"]
+        S[SUMO] <-->|TraCI| G[SUMO Gateway]
+    end
+    subgraph BUS["Apache Kafka — mesaj katmanı"]
+        R[traffic.raw]
+        M[traffic.metrics]
+        C[traffic.commands]
+        E[traffic.events]
+        P[traffic.performance]
+    end
+    G --> R --> SP[Spark Structured Streaming]
+    SP --> M --> D[Decision Service]
+    D --> C --> G
+    G --> E
+    SP --> P
+    M --> W[ClickHouse Writer]
+    C --> W
+    E --> W
+    P --> W
+    W --> DB[(ClickHouse)] --> F[Grafana]
+    I[kafka-init] -.-> BUS
 ```
 
-Bu şema bütünleşik servis mimarisini gösterir. Kafka üzerinden ölçüm, analiz, karar ve uygulama döngüsü gerçek SUMO pilot koşularında doğrulanmıştır.
+Sekiz Compose servisi içinde `kafka-init` topic oluşturur; diğer servisler ölçüm, analiz, karar, uygulama, saklama ve görselleştirme görevlerini yürütür. SUMO, Gateway konteynerinde çalışır.
 
 - Bersu: SUMO ağı, trafik senaryoları, TraCI ölçümleri, Kafka üretici/tüketici, karar politikası, güvenli plan uygulama ve trafik deneyleri.
 - Nesli: Kafka altyapısı, Spark pencere analizi, ClickHouse, Grafana, sistem performans ölçümü ve ortak Compose entegrasyonu.
@@ -122,12 +132,32 @@ Eşikler, ilgili yol grubunun yaklaşım ortalama kuyruklarının toplamına uyg
 | J2 | 3 / 14 | 1 / 2,5 |
 | J3 | 1 / 5 | 1 / 3 |
 
-Eşikler pilot kalibrasyonla belirlenmiş olup global optimum oldukları iddia edilmez. Final deneylerinde aynı eşikler korunmalıdır.
+Eşikler pilot kalibrasyonla belirlenmiş olup global optimum oldukları iddia edilmez. Final deneylerinin tamamında aynı eşikler kullanıldı.
 
 - Fixed mod her zaman P0 kullanır. Adaptive mod da ilk 300 s P0 kullanır; warmup pencereleri HIGH sayaçlarına katılmaz.
 - Adaptive modda art arda iki HIGH pencere oluştuğunda ilgili öncelik planı seçilebilir. Her iki yol hazırsa kuyruk/high eşiği oranları karşılaştırılır; eşitlikte mevcut plan korunur.
 - Bir plan uygulandıktan sonra gözlemlenen değişim üzerinden en az 90 s geçmesi beklenir. Pending plan varsa yeni SWITCH istenmez. Her iki yol LOW olduğunda P0'a dönülebilir; diğer durumlarda mevcut plan korunur (hysteresis).
 - Karar servisi planı doğrudan uygulamaz. Gateway komutu doğrular ve son fazdan yeni çevrimin ilk fazına geçişte uygular. Bu nedenle komut üretimi ve uygulama zamanı farklı olabilir.
+
+```mermaid
+flowchart TD
+    A[Pencere metrikleri] --> B{Fixed veya warmup?}
+    B -->|Evet| K[KEEP P0]
+    B -->|Hayır| C[Yoğunluk sınıfları ve HIGH sayaçları]
+    C --> D{Pending plan var mı veya dwell süresi dolmadı mı?}
+    D -->|Evet| H[KEEP mevcut plan]
+    D -->|Hayır| E{En az iki ardışık HIGH pencere var mı?}
+    E -->|Evet| F[Ana veya yan yol önceliğini belirle]
+    F --> G[P1 veya P2; eşitlikte mevcut plan]
+    E -->|Hayır| L{İki yol da LOW mu?}
+    L -->|Evet| J[P0 seç]
+    L -->|Hayır| H
+    G --> N{Hedef mevcut plandan farklı mı?}
+    J --> N
+    N -->|Hayır| H
+    N -->|Evet| T[SWITCH komutu]
+    T --> U[Gateway: güvenli çevrim sınırında uygula]
+```
 
 ## 7. Ölçüm ve lockstep protokolü
 
@@ -136,6 +166,30 @@ Gateway her simülasyon saniyesinde 19 şeridin araç sayısı, kuyruk, bekleme,
 Lockstep modunda Gateway marker dahil mesajları teslim eder ve her kavşak için ilgili pencerenin KEEP/SWITCH komutunu bekler. Fixed koşular da KEEP komutu bekler. Üç karar tamamlandığında simülasyon ilerler; SWITCH uygulamasının gerçekleşmesi için ayrıca pencere durdurulmaz. Bekleyen geçiş sonraki uygun çevrim sınırında gerçekleştirilir. Timeout veya geçersiz kontrol akışı final koşusunun geçersiz sayılmasına yol açabilir. Yinelenen/eski komutlar kontrol edilir.
 
 `--open-loop` yalnızca fixed geliştirme ve teşhis koşuları içindir; final karşılaştırmasına alınmaz. Simülasyon zamanı ile UTC duvar saati ayrıdır. Uygulama olayındaki zaman zinciri, Nesli'nin uçtan uca gecikme ölçümüne temel sağlar. Gerçek zaman gecikmesi ile simülasyon saniyesi cinsinden güvenli geçiş beklemesi birbirine karıştırılmamalıdır.
+
+```mermaid
+sequenceDiagram
+    participant G as SUMO Gateway
+    participant K as Kafka
+    participant S as Spark
+    participant D as Decision Service
+    participant W as ClickHouse Writer
+    G->>K: Her saniye şerit ölçümleri
+    G->>K: 10 saniyede window_end
+    K->>S: traffic.raw
+    S->>S: Doğrulama ve pencere metrikleri
+    S->>K: traffic.metrics ve traffic.performance
+    K->>D: traffic.metrics
+    D->>K: traffic.commands
+    K->>G: KEEP veya SWITCH
+    Note over G: Tüm kavşak kararları gelince simülasyon ilerler
+    opt Güvenli çevrim sınırında SWITCH
+        G->>G: Sinyal planını uygula
+    end
+    G->>K: traffic.events
+    K->>W: Metrikler, komutlar, olaylar, performans
+    W->>W: ClickHouse tablolarına yaz
+```
 
 ## 8. Kurulum ve çalıştırma
 
@@ -158,7 +212,7 @@ docker compose -f infra/compose.yaml logs --tail 50 spark decision-service click
 
 Kafka ve ClickHouse healthy, kafka-init Exit 0, Spark streaming hazır, Decision Service `[READY]` ve Writer `[STARTED]` olmalıdır. Sadece container'ın Running olması tüketici hazırlığını garanti etmez.
 
-### 8.1 Tek komutla başlatma seçeneği
+### 8.1 Tek komutla başlatma seçeneği (deneysel)
 
 Gateway dahil sekiz Compose servisini varsayılan Gateway parametreleriyle başlatmak için:
 
@@ -265,25 +319,69 @@ experiments/results/
       comparison.csv
 ```
 
-`result.json` tek koşunun sonuçlarını; `manifest.json` deney grubunun ayarlarını, run kimliklerini, durumlarını ve log yollarını; `comparison.csv` özet karşılaştırmayı saklar. Manifest ayrıca beş ortak yapılandırma dosyasının kopyasını, simülasyon dosyalarının SHA-256 özetlerini ve Git commit/dirty bilgisini kaydedecek şekilde geliştirilmiştir. Snapshot fonksiyonu bağımsız doğrulanmıştır. Final batch doğrulaması deneyler tamamlandığında yapılacaktır. Hash kaydı dosyaları dondurmaz; final koşuları sırasında yapılandırma ve kod değiştirilmemelidir. Başarısız, eksik, yinelenen veya open-loop koşular final karşılaştırmasına alınmaz. Batch başarısız olursa yeni batch ile yeniden çalışma mevcut yaklaşımdır.
+`result.json` tek koşunun sonuçlarını; `manifest.json` deney grubunun ayarlarını, run kimliklerini, durumlarını ve log yollarını; `comparison.csv` özet karşılaştırmayı saklar. Manifest ayrıca beş ortak yapılandırma dosyasının kopyasını, simülasyon dosyalarının SHA-256 özetlerini ve Git commit/dirty bilgisini kaydedecek şekilde geliştirilmiştir. Snapshot fonksiyonu bağımsız doğrulanmıştır. Final batch karşılaştırma betiğiyle doğrulandı. Hash kaydı dosyaları dondurmaz; final koşuları sırasında yapılandırma ve kod değiştirilmemelidir. Başarısız, eksik, yinelenen veya open-loop koşular final karşılaştırmasına alınmaz. Batch başarısız olursa yeni batch ile yeniden çalışma mevcut yaklaşımdır.
 
-## 11. Doğrulama durumu ve final sonuçları
+## 11. Final deney sonuçları
 
-| Kontrol | Durum |
-|---|---|
-| Yol ağı, senaryolar ve 9 sinyal programı | Bağımsız kontroller başarılı |
-| Yoğunluk ve karar politikası | 15/15 karar testi başarılı |
-| Güvenli plan geçişi | 3/3 hedefli kontrol başarılı |
-| Gerçek Docker fixed pilot (S1, 30 s) | 570 ölçüm, 9 marker, 9 kontrol olayı; geçerli koşu |
-| Gerçek Docker adaptive pilot (S2, 600 s) | 11400 ölçüm, 180 marker, 185 kontrol olayı; 4 plan değişimi uygulandı |
-| ClickHouse ve Grafana | Gerçek pilot verileriyle doğrulandı |
-| Deney planı | 18 kombinasyon dry-run ile doğrulandı |
-| Tek komutla Gateway dahil başlatma | Son doğrulama bekleniyor |
-| Final deney grubu | Devam ediyor |
+- Batch: `41ad797a-701a-45aa-9cd5-aa8dfb7f57bf`
+- Deney kaynak kodu: `4d9b0e4`
+- Geçerli koşu: 18/18 (9 fixed, 9 adaptive)
 
-Pilot sonuçları final iyileşme oranı değildir. S2 kısa pilotu 600. saniyede sona erdiği için yüksek talep dönemini değerlendirmez.
+### Trafik performansı
 
-Final sonuçları tamamlandığında bu bölüme üç senaryo için fixed/adaptive ortalamaları, yüzde değişimler, trafik ve sistem grafikleri, veri bütünlüğü ve sınırlılıklar eklenecektir. Final dashboard karşılaştırmalarında yalnızca manifestteki geçerli koşular kullanılacaktır.
+Her satır üç seed ortalamasıdır. Negatif yüzde, adaptif kontrolün kötüleştiğini gösterir.
+
+| Senaryo | Metrik | Fixed | Adaptive | İyileşme (%) |
+|---|---|---:|---:|---:|
+| S1 | Ortalama kuyruk (araç) | 13.975 | 16.439 | -17.634 |
+| S1 | Bekleme (s) | 28.507 | 34.133 | -19.737 |
+| S1 | Seyahat (s) | 75.278 | 81.134 | -7.779 |
+| S1 | Varış (araç) | 755 | 744.333 | -1.413 |
+| S1 | Hız (m/s) | 6.868 | 6.288 | -8.44 |
+| S1 | Duruş (araç başına) | 1.044 | 1.123 | -7.633 |
+| S2 | Ortalama kuyruk (araç) | 17.361 | 20.262 | -16.71 |
+| S2 | Bekleme (s) | 33.003 | 43.691 | -32.383 |
+| S2 | Seyahat (s) | 85.675 | 97.1 | -13.336 |
+| S2 | Varış (araç) | 870.333 | 846.667 | -2.719 |
+| S2 | Hız (m/s) | 6.772 | 5.854 | -13.56 |
+| S2 | Duruş (araç başına) | 1.141 | 1.278 | -12.036 |
+| S3 | Ortalama kuyruk (araç) | 14.904 | 17.187 | -15.323 |
+| S3 | Bekleme (s) | 30.827 | 36.111 | -17.14 |
+| S3 | Seyahat (s) | 78.029 | 83.754 | -7.337 |
+| S3 | Varış (araç) | 755 | 750.667 | -0.574 |
+| S3 | Hız (m/s) | 6.626 | 6.141 | -7.31 |
+| S3 | Duruş (araç başına) | 1.093 | 1.143 | -4.543 |
+
+Üç senaryoda da altı metriğin tamamında adaptif kontrol daha kötü sonuç verdi. En belirgin fark S2 bekleme süresinde görüldü (%32,383 artış). Bu sonuç, seçilen eşik ve planların mevcut trafik talebi için yeterli olmadığını gösteriyor. Güvenli geçiş beklemesi, faza bağlı kuyruk değişimleri ve kavşakların bağımsız karar vermesi olası etkenlerdir; bunların ayrı ayrı etkisi ölçülmedi.
+
+### Sistem performansı
+
+| Ölçüm | Sonuç |
+|---|---:|
+| Spark micro-batch sayısı | 6.461 |
+| Giriş / kabul edilen kayıt | 625.320 / 625.320 |
+| Reddedilen / yinelenen kayıt | 0 / 0 |
+| Tamamlanan / eksik pencere | 9.720 / 0 |
+| Ortalama batch işleme süresi | 5.917,47 ms |
+| P95 batch işleme süresi | 8.936,75 ms |
+| Toplam kayıt / toplam batch işleme süresi | 16,36 kayıt/s |
+| KEEP kararları | 9.518 |
+| Kabul edilen / uygulanan SWITCH | 202 / 194 |
+| Koşu sonunda uygulanamayan SWITCH | 8 |
+
+| Senaryo | Uygulanan SWITCH | Ortalama SWITCH uçtan uca (s) |
+|---|---:|---:|
+| S1 | 64 | 70,631 |
+| S2 | 68 | 75,722 |
+| S3 | 62 | 73,272 |
+
+KEEP yanıt gecikmesi yaklaşık 12 saniyedir; fiziksel plan değişimi değildir. SWITCH gecikmesi son kaynak ölçümünün üretiminden planın uygulanmasına kadar geçen UTC duvar saati süresidir. Güvenli çevrim sınırını bekleme de bu süreye dahildir. Batch throughput değeri bütün deneyin duvar saati throughput'u değildir.
+
+### Doğrulama ve dashboard kullanımı
+
+Yol ağı, dokuz sinyal programı, yoğunluk/karar kuralları, güvenli geçiş ve deney karşılaştırma betikleri hedefli testlerle kontrol edildi. Docker pilotları ve 18 final koşusu tamamlandı. Final batch verileri manifest ve ClickHouse CSV dışa aktarımlarıyla arşivlendi.
+
+Grafana Traffic Metrics, Signal Control ve System Performance ekranlarında senaryo, mod, seed, run ID ve kavşak seçilebilir. Scenario Comparison ekranı tam 180 pencereli koşuları seed ve kavşak bazında karşılaştırır; warmup dahil pencere ortalamaları gösterir ve manifest bazında filtrelemez. Bu nedenle akademik final karşılaştırması için yukarıdaki `comparison.csv` sonuçları esas alınır. Final dashboard ekran görüntüleri ayrıca doğrulanmalıdır.
 
 ## 12. Sınırlılıklar
 
@@ -300,5 +398,7 @@ Final sonuçları tamamlandığında bu bölüme üç senaryo için fixed/adapti
 - [SUMO ve TraCI](https://sumo.dlr.de/docs/), [Apache Kafka](https://kafka.apache.org/), [Apache Spark](https://spark.apache.org/), [ClickHouse](https://clickhouse.com/), [Grafana](https://grafana.com/), [Docker Compose](https://docs.docker.com/compose/).
 - Python bağımlılıkları ilgili requirements dosyalarında sabitlenmiştir.
 - Ders: Yazılım Geliştirme Laboratuvarı I, Proje II, 2026–2027 güz dönemi.
-- Ekip: Bersu ve Nesli. Görev paylaşımı bölüm 2'de açıklanmıştır.
+- Bersu Demir — 241307014
+- Neslihan Suçin — 241307097
+- Görev paylaşımı bölüm 2’de açıklanmıştır.
 - Final deneyleri için kaynak kod referansı: `4d9b0e4`.
