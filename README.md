@@ -6,7 +6,7 @@
 
 18 final deneyinin tamamı geçerli olarak tamamlandı. Bu çalışmada adaptif kontrol, sabit zamanlı kontrole göre trafik performansında iyileşme sağlamadı; veri akışı ve otomatik plan uygulaması ise doğrulandı.
 
-[Kurulum](#8-kurulum-ve-çalıştırma) · [Testler](#testler-ve-doğrulama) · [Deneyler](#10-deney-çalıştırma-ve-çıktı-yönetimi) · [Sonuçlar](#11-final-deney-sonuçları) · [Rapor](docs/Grup59_Akademik_Rapor.docx)
+[Kurulum](#8-kurulum-ve-çalıştırma) · [Testler](#testler-ve-doğrulama) · [Deneyler](#10-deney-çalıştırma-ve-çıktı-yönetimi) · [Sonuçlar](#11-final-deney-sonuçları) · [Rapor](docs/Grup59_Akademik_Rapor.pdf)
 
 ## 1. Amaç ve kapsam
 
@@ -490,7 +490,7 @@ Aşağıdaki ekranlar seçili koşu ve kavşak düzeyindedir; ağ geneli üç se
 
 - [S2 pencere bütünlüğü](docs/gorseller/141_sekil_13.png)
 
-[Mimari çizim](docs/gorseller/mimari.png) · [Sonuç özeti](docs/gorseller/sonuc_ozeti.png) · [Tüm görseller](docs/gorseller/) · [Akademik rapor](docs/Grup59_Akademik_Rapor.docx)
+[Mimari çizim](docs/gorseller/mimari.png) · [Sonuç özeti](docs/gorseller/sonuc_ozeti.png) · [Tüm görseller](docs/gorseller/) · [Akademik rapor](docs/Grup59_Akademik_Rapor.pdf)
 
 S2 / seed 42 / adaptive / J2 ekranında `run_id=b0d44560-10b8-4dcb-ba98-415ee034eb0a` seçilmiştir. 1630. simülasyon saniyesinde kabul edilen P0 → P1 komutu 1718. saniyede uygulanmıştır (88 simülasyon saniyesi). Bu süre UTC uçtan uca gecikmesinden farklıdır. Sistem performansı ekranındaki %100 pencere tamamlanma oranı, final batch toplamındaki 9.720/9.720 pencere ile tutarlıdır.
 
