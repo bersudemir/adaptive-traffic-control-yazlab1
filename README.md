@@ -68,26 +68,35 @@ Mesaj sözleşmeleri `shared/contracts/` dizinindedir. Mevcut şema sürümü 1.
 
 ## 3. Ortam ve bağımlılıklar
 
-Geliştirmede Python 3.12.10 ve SUMO 1.28.0 kullanılmıştır. Windows yerel çalıştırma için SUMO kurulumu ve `SUMO_HOME`; konteyner çalıştırma için Docker Desktop/Linux container motoru gerekir. Kafka 4.1.1, Spark 4.0.1, ClickHouse 25.8 ve Grafana 12.3.0 Compose ortamında kullanılır.
+Projede kullanılan teknolojiler ve sürümleri:
 
-Proje kökünde PowerShell:
+| Teknoloji | Sürüm |
+|---|---|
+| Python | 3.12.10 |
+| SUMO | 1.28.0 |
+| Apache Kafka | 4.1.1 |
+| Apache Spark | 4.0.1 |
+| ClickHouse | 25.8 |
+| Grafana | 12.3.0 |
+
+Docker ortamının kurulumu bölüm 8'de açıklanmıştır.
+
+Yerel SUMO-GUI ve Python testleri için proje kökünde aşağıdaki komutlar çalıştırılır:
 
 ```powershell
-# Yeni bir ortam kuruluyorsa Python 3.12 ile sanal ortam oluşturulur.
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r services/sumo_gateway/requirements.txt
-python -m pip install -r services/decision_service/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r services/sumo_gateway/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r services/decision_service/requirements.txt
 ```
 
-Mevcut `.venv` varsa yeniden oluşturmak gerekmez. Windows'ta kurulu SUMO dizini kullanılmalıdır:
+Yerel SUMO kullanımı için `SUMO_HOME` ortam değişkeni tanımlanmalıdır:
 
 ```powershell
 $env:SUMO_HOME = "C:\SUMO_KURULUM_DIZINI"
 Test-Path "$env:SUMO_HOME\bin\sumo.exe"
 ```
 
-`SUMO_KURULUM_DIZINI` yerel kurulum yoluyla değiştirilmelidir. Doğrudan `.\.venv\Scripts\python.exe` kullanmak da mümkündür. Bağımlılık sürümleri requirements dosyalarında sabitlenmiştir. Docker Gateway imajında PROJ veri yolu `PROJ_DATA` ve `PROJ_LIB` ile tanımlanır.
+`SUMO_KURULUM_DIZINI` yerine bilgisayardaki SUMO kurulum yolu yazılır. Mevcut `.venv` varsa yeniden oluşturulması gerekmez. Python bağımlılıklarının sürümleri requirements dosyalarında sabitlenmiştir.
 
 ## 4. Dizin yapısı ve yapılandırma
 
@@ -108,7 +117,15 @@ Test-Path "$env:SUMO_HOME\bin\sumo.exe"
 | `tests/` | Bağımsız ve hedefli entegrasyon testleri |
 | `experiments/results/` | Yerel deney çıktıları (Git dışında) |
 
-`settings.json`: örnekleme 1 s, pencere 10 s, Kafka adresleri/topic'leri, 30 s karar timeout, 2 ardışık HIGH pencere, P0 başlangıç planı, 90 s çevrim ve 15 s yeşil süre aktarımı. `experiment_settings.json`: 300 s warmup, 90 s minimum plan çalışma süresi. `decision_thresholds.json`: kavşak bazlı eşikler. `scenarios.json`: trafik talebi, şerit kapanması ve 1800 s koşu süresi.
+Ortak yapılandırma dosyaları `shared/config/` altında tutulur:
+
+- `settings.json`: Sistem, Kafka, örnekleme ve kontrol parametreleri.
+- `experiment_settings.json`: Deney ve değerlendirme parametreleri.
+- `decision_thresholds.json`: Kavşak bazlı yoğunluk eşikleri.
+- `scenarios.json`: Trafik talebi ve senaryo tanımları.
+- `junctions.json`: Kavşak, yaklaşım ve şerit eşleştirmeleri.
+
+Bu yapı sayesinde sistem parametreleri kaynak kod değiştirilmeden düzenlenebilir.
 
 ![SUMO yol ağı — © OpenStreetMap contributors](docs/gorseller/042_sekil_1.png)
 
@@ -174,11 +191,11 @@ flowchart TD
 
 ## 7. Ölçüm ve lockstep protokolü
 
-Gateway her simülasyon saniyesinde 19 şeridin araç sayısı, kuyruk, bekleme, hız, doluluk ve aktif/bekleyen plan bilgilerini toplar. Her 10 saniyede kavşak başına bir `window_end` mesajı yayımlar. J1 için pencere başına 70, J2 ve J3 için 60'ar ölçüm beklenir; toplam 190 ölçüm ve 3 marker bulunur.
+Gateway her simülasyon saniyesinde 19 şeridin araç sayısı, kuyruk, bekleme, hız, doluluk ve sinyal planı bilgilerini toplar. Her 10 saniyelik pencere boyunca toplam 190 şerit ölçümü, pencere sonunda ise kavşak başına bir olmak üzere üç window_end mesajı yayımlanır.
 
-Lockstep modunda Gateway marker dahil mesajları teslim eder ve her kavşak için ilgili pencerenin KEEP/SWITCH komutunu bekler. Fixed koşular da KEEP komutu bekler. Üç karar tamamlandığında simülasyon ilerler; SWITCH uygulamasının gerçekleşmesi için ayrıca pencere durdurulmaz. Bekleyen geçiş sonraki uygun çevrim sınırında gerçekleştirilir. Timeout veya geçersiz kontrol akışı final koşusunun geçersiz sayılmasına yol açabilir. Yinelenen/eski komutlar kontrol edilir.
+Lockstep modunda Gateway, her pencere için üç kavşağın KEEP/SWITCH kararlarını bekler. Kararlar tamamlandığında simülasyon ilerler; SWITCH komutları güvenli çevrim sınırında uygulanır. Fixed koşularda da KEEP kararı beklenir. Eski ve yinelenen komutlar kontrol edilir. Timeout veya geçersiz kontrol akışı koşunun geçersiz sayılmasına neden olabilir.
 
-`--open-loop` yalnızca fixed geliştirme ve teşhis koşuları içindir; final karşılaştırmasına alınmaz. Simülasyon zamanı ile UTC duvar saati ayrıdır. Uygulama olayındaki zaman zinciri, Nesli'nin uçtan uca gecikme ölçümüne temel sağlar. Gerçek zaman gecikmesi ile simülasyon saniyesi cinsinden güvenli geçiş beklemesi birbirine karıştırılmamalıdır.
+`--open-loop` yalnızca fixed geliştirme ve teşhis koşularında kullanılır. Final deneyleri lockstep modunda gerçekleştirilmiştir. Sistem gecikmeleri UTC duvar saati üzerinden ölçülür.
 
 ```mermaid
 sequenceDiagram
@@ -203,83 +220,106 @@ sequenceDiagram
     K->>W: Metrikler, komutlar, olaylar, performans
     W->>W: ClickHouse tablolarına yaz
 ```
-
 ## 8. Kurulum ve çalıştırma
 
-Git, Python 3.12 ve Docker Compose v2 (Linux container motoru) gereklidir. İlk kurulumda imajlar ve Spark bağımlılıkları için internet gerekir. Docker koşularında ayrıca Windows SUMO kurulumu gerekmez. Yerel GUI için bölüm 3 uygulanmalıdır.
+Projenin çalıştırılması için Git, Python 3.12 ve Docker Desktop (Linux container motoru) gereklidir. Docker üzerinden çalıştırıldığında ayrıca SUMO kurulumu gerekmez. Yerel SUMO-GUI kullanımı için bölüm 3'teki kurulum adımları uygulanmalıdır.
 
 ```powershell
 git clone https://github.com/bersudemir/adaptive-traffic-control-yazlab1.git
 cd adaptive-traffic-control-yazlab1
 py -3.12 -m venv .venv
 docker compose -f infra/compose.yaml --profile simulation build
-docker compose -f infra/compose.yaml up -d --no-build
 ```
 
-`simulation` profili Gateway imajını oluşturur; normal `up` komutu altyapıyı başlatır. Gateway her koşuda ayrı başlatılır. İlk açılışta Spark paket indirmeleri zaman alabilir.
+İlk kurulumda Docker imajlarının ve Spark bağımlılıklarının indirilmesi için internet bağlantısı gerekir.
+
+### 8.1 Altyapının başlatılması
+
+Temel servisler tek bir Docker Compose komutuyla başlatılır:
+
+```powershell
+docker compose -f infra/compose.yaml up -d
+```
+
+Servislerin durumu aşağıdaki komutlarla kontrol edilir:
 
 ```powershell
 docker compose -f infra/compose.yaml ps -a
 docker compose -f infra/compose.yaml logs --tail 50 spark decision-service clickhouse-writer
 ```
 
-Kafka ve ClickHouse healthy, kafka-init Exit 0, Spark streaming hazır, Decision Service `[READY]` ve Writer `[STARTED]` olmalıdır. Sadece container'ın Running olması tüketici hazırlığını garanti etmez.
+Kafka ve ClickHouse servislerinin healthy, kafka-init servisinin Exit 0 durumunda olması beklenir. Spark veri akışı hazır olduğunda, Decision Service `[READY]` ve ClickHouse Writer `[STARTED]` mesajları görüldüğünde simülasyon başlatılabilir.
 
-### 8.1 Tek komutla başlatma seçeneği (deneysel)
+### 8.2 Simülasyonun başlatılması (Docker)
 
-Gateway dahil sekiz Compose servisini varsayılan Gateway parametreleriyle başlatmak için:
-
-```powershell
-docker compose -f infra/compose.yaml --profile simulation up --build
-```
-
-Bu seçenek Compose tanımında desteklenir; temiz ortamda uçtan uca çalışması henüz doğrulanmamıştır. Spark ve Decision Service için `service_started` bağımlılığı tüketici hazırlığını garanti etmez. İlk açılışta paket indirme veya tüketici hazırlığı nedeniyle timeout oluşabilir. Final deneyleri için yukarıdaki aşamalı kurulum ve aşağıdaki tek koşu komutu tercih edilir. Aynı anda iki Gateway başlatılmamalıdır.
-
-Yalnızca altyapıyı tek komutla oluşturup başlatmak için:
-
-```powershell
-docker compose -f infra/compose.yaml up -d --build
-```
-
-Bu komut Gateway imajını oluşturmaz; ilk kurulumda `--profile simulation build` adımı ayrıca gereklidir.
-
-### 8.2 Tek koşu (Docker)
+Altyapı servisleri hazır olduktan sonra simülasyon ayrı bir komutla çalıştırılır:
 
 ```powershell
 docker compose -f infra/compose.yaml --profile simulation run --rm --no-deps -T sumo-gateway --scenario S1 --control-mode fixed --seed 42 --duration 1800 --kafka-environment docker
 ```
 
-Adaptif koşu için `--control-mode adaptive` kullanılır. Aynı anda yalnızca bir Gateway çalıştırılmalıdır. `--no-deps` nedeniyle altyapının önceden hazır olması gerekir. Kısa teşhis için süre 30 saniye yapılabilir; bu koşu final karşılaştırmasına dahil edilmez.
+- `--scenario`: S1, S2 veya S3
+- `--control-mode`: fixed veya adaptive
+- `--seed`: 42, 43 veya 44
+- `--duration`: Simülasyon süresi (saniye)
+
+Final deneylerinin tamamı bölüm 10'da açıklanan deney betiğiyle sırayla çalıştırılır. Aynı anda yalnızca bir Gateway çalıştırılmalıdır.
+
+Gateway dahil tüm servislerin tek komutla başlatılması Compose yapılandırmasında desteklenmektedir. Ancak tek komutla uçtan uca çalışma doğrulanmadığından deneylerde iki aşamalı yöntem kullanılmıştır.
 
 ### 8.3 SUMO-GUI (Windows)
 
-Bölüm 3'teki yerel bağımlılıklar ve SUMO_HOME ayarından sonra, Docker altyapısı hazırken:
+Bölüm 3'teki yerel bağımlılıklar ve SUMO_HOME ayarlandıktan sonra, Docker altyapısı hazırken simülasyon görsel olarak çalıştırılabilir:
 
 ```powershell
 .\.venv\Scripts\python.exe -m services.sumo_gateway.main --scenario S1 --control-mode fixed --seed 42 --duration 1800 --kafka-environment windows --gui
 ```
 
-`--scenario S2` veya `S3` ve `--control-mode adaptive` ile diğer durumlar gösterilebilir. GUI görsel inceleme içindir; final deneyleri GUI olmadan yürütülür. S3 şerit kapanması Gateway tarafından uygulanır; yalnızca SUMO-GUI ile sumocfg açılması bu olayı çalıştırmaz. `--open-loop` yalnızca fixed teşhis koşularında kullanılabilir.
+Senaryo ve kontrol modu parametreleri değiştirilerek diğer koşular da görüntülenebilir. S3 senaryosundaki şerit kapanması Gateway tarafından uygulanır. Final deneyleri GUI olmadan çalıştırılmıştır.
 
 ### 8.4 Grafana ve veri saklama
 
-Grafana: http://localhost:3000 (ilk yerel giriş: `admin` / `admin`). Traffic Control klasöründeki Traffic Metrics, Signal Control, System Performance ve Scenario Comparison dashboard'ları kullanılır. Pilot ve final koşuları `run_id` ile ayrılmalıdır. ClickHouse `traffic` veritabanında `junction_metrics`, `approach_metrics`, `control_commands`, `control_events`, `system_performance` tabloları bulunur. Yerel HTTP portu 8123, native port 9000; Kafka portu 9092'dir. Bu kimlik bilgileri ve portlar yerel geliştirme içindir, üretim güvenliği sağlamaz.
+Grafana arayüzüne http://localhost:3000 adresinden erişilir. Yerel varsayılan kullanıcı adı ve şifre `admin` / `admin` şeklindedir.
+
+Traffic Control klasöründe dört dashboard bulunmaktadır:
+
+- **Traffic Metrics:** Trafik yoğunluğu, kuyruk, bekleme, hız ve doluluk.
+- **Signal Control:** Aktif sinyal planları, kararlar ve kontrol olayları.
+- **System Performance:** Gecikme, kayıt işleme hızı ve pencere bütünlüğü.
+- **Scenario Comparison:** Sabit ve adaptif kontrol karşılaştırması.
+
+Deneyler `run_id` üzerinden birbirinden ayrılır. Veriler ClickHouse üzerindeki `traffic` veritabanında saklanır.
+
+| Servis | Yerel port |
+|---|---:|
+| Kafka | 9092 |
+| ClickHouse HTTP | 8123 |
+| ClickHouse Native | 9000 |
+| Grafana | 3000 |
+
+Çalışma tamamlandığında servisler aşağıdaki komutla durdurulabilir:
 
 ```powershell
-docker compose -f infra/compose.yaml exec -T clickhouse clickhouse-client --user traffic_user --password traffic_password --query "SELECT 1"
+docker compose -f infra/compose.yaml stop
 ```
 
-Deneyler tamamlandıktan sonra servisleri durdurmak için:
-
-```powershell
-docker compose -f infra/compose.yaml down
-```
-
-`down -v` kullanılmamalıdır; kalıcı Kafka, Spark ve ClickHouse verilerini silebilir. Spark checkpoint ve pencere durumu birlikte korunmalıdır.
+Kalıcı deney verilerinin korunması için `down -v` komutu kullanılmamalıdır.
 
 ### Testler ve doğrulama
 
-Testler `tests/` altında bağımsız kontrol betikleri olarak tutulur. Aşağıdaki komutlar proje kökünde, bölüm 3 bağımlılıkları kurulduktan sonra çalıştırılır. Aşağıdaki dört test 24 Aralık 2026 tarihinde yeniden çalıştırılmış ve başarılı sonuç vermiştir.
+Projedeki test betikleri `tests/` dizininde bulunmaktadır. Yol ağı, rotalar, trafik senaryoları, sinyal planları, Kafka iletişimi ve karar algoritması için kontroller gerçekleştirilmiştir.
+
+24 Aralık 2026 tarihinde yeniden çalıştırılan testlerin sonuçları:
+
+| Test | Betik | Sonuç |
+|---|---|---:|
+| Mesaj sözleşmeleri | [check_contracts.py](tests/check_contracts.py) | 20/20 |
+| Yoğunluk eşikleri | [check_density.py](tests/check_density.py) | 6/6 |
+| Karar algoritması | [check_decision.py](tests/check_decision.py) | 15/15 |
+| Deney karşılaştırması | [check_experiment_comparison.py](tests/check_experiment_comparison.py) | 7/7 |
+| **Toplam** | | **48/48** |
+
+Testleri çalıştırmak için bölüm 3'teki Python ortamı kullanılmalıdır:
 
 ```powershell
 .\.venv\Scripts\python.exe tests/check_contracts.py
@@ -288,38 +328,19 @@ Testler `tests/` altında bağımsız kontrol betikleri olarak tutulur. Aşağı
 .\.venv\Scripts\python.exe tests/check_experiment_comparison.py
 ```
 
-| Kontrol alanı | Betikler |
+Sinyal planı testlerinde üç kavşağın temel faz yapıları ve 90 saniyelik çevrimleri doğrulanmıştır. Senaryo testlerinde S1, S2 ve S3 tamamlanmış, S3 şerit kapanma ve açılma işlemleri kontrol edilmiştir.
+
+#### Uçtan uca doğrulama
+
+| Koşu | Sonuç |
 |---|---|
-| Ağ, şerit, bağlantı ve rotalar | `check_connections.py`, `check_lanes.py`, `check_main_routes.py`, `check_side_routes.py`, `check_route.py` |
-| Senaryo ve simülasyon | `check_scenarios.py`, `check_simulation.py`, `check_traffic_lights.py` |
-| Planlar ve güvenli kontrol | `check_signal_plans.py`, `check_signal_control.py`, `check_fixed_control.py`, `check_control_failures.py` |
-| Gateway ve Kafka | `check_gateway.py`, `check_kafka_gateway.py`, `check_kafka_decision.py`, `check_kafka_control.py` |
-| Sözleşme, yoğunluk, karar, karşılaştırma | Yukarıdaki dört komut |
+| Bersu – S1 fixed, 30 s | 570 ölçüm, 9 marker, 9 olay, 588 Kafka mesajı |
+| Bersu – S2 adaptive, 600 s | 180 pencere, 4 uygulanan plan değişimi |
+| Neslihan – Final deneyler | 18/18 geçerli koşu, 9.720 tamamlanan pencere |
 
-SUMO testleri yerel SUMO ve TraCI, Kafka entegrasyon testleri çalışan Kafka ve uygun test ortamı gerektirir. Canlı final veri ortamında sentetik Kafka testleri çalıştırılmamalıdır. `spark/` altında ayrıca `smoke_test.py`, `kafka_read_test.py`, `json_parse_test.py` ve `message_type_test.py` bulunur; bunlar geliştirme kontrolleridir. `calibrate_thresholds.py` kalibrasyon aracıdır, final eşiklerini değiştirmek için çalıştırılmamalıdır. Güncel doğrulama sonuçları aşağıda verilmiştir; diğer betiklerin tamamı bu tarihte yeniden çalıştırılmamıştır.
+Sistem iki geliştirme bilgisayarında çalıştırılmıştır. Pilot koşular final deney sonuçlarına dahil edilmemiştir. Temiz ortamda sıfırdan kurulum testi yapılmamıştır.
 
-#### Güncel test sonuçları (24 Aralık 2026)
-
-| Test | Sonuç |
-|---|---:|
-| [Mesaj sözleşmeleri](tests/check_contracts.py) | 20/20 |
-| [Yoğunluk eşikleri](tests/check_density.py) | 6/6 |
-| [Karar algoritması](tests/check_decision.py) | 15/15 |
-| [Deney karşılaştırması](tests/check_experiment_comparison.py) | 7/7 |
-| Toplam | 48/48 |
-
-[check_signal_plans.py](tests/check_signal_plans.py) ile J1, J2 ve J3 temel programlarının sırasıyla 6, 4 ve 4 fazdan oluştuğu ve 90 saniyelik çevrimleri doğrulandı. [check_scenarios.py](tests/check_scenarios.py) ile üç pilot senaryo tamamlandı; S3 şeridinin 600. saniyede kapanması ve 1200. saniyede açılması doğrulandı. Üç pilotta teleport sayısı sıfırdı. Bu pilotlar final karşılaştırmasına dahil değildir.
-
-#### İki geliştirme bilgisayarında uçtan uca doğrulama
-
-| Kontrol | Gözlenen sonuç |
-|---|---|
-| Bersu, S1 fixed, seed 42, 30 s | Geçerli lockstep; 570 şerit ölçümü, 9 marker, 9 tamamlanmış pencere |
-| Bersu, 24 Aralık S1 fixed, seed 42, 30 s | Geçerli lockstep; 570 ölçüm, 9 marker, 9 olay, 588 Kafka teslimatı |
-| Bersu, S2 adaptive, seed 42, 600 s | Geçerli lockstep; 180 pencere, 4 uygulanan plan değişimi |
-| Neslihan, final batch | 18/18 geçerli koşu, 9.720 tamamlanmış pencere |
-
-24 Aralık kontrolünde ana altyapı `docker compose -f infra/compose.yaml up -d --no-build` ile başlatıldı; servisler hazır olduktan sonra ayrı Gateway koşusu başarıyla tamamlandı. Koşu kimliği: `3c3a0303-840a-4a31-ac26-184b37e8b3d8`. Pilotlar final istatistiklerine dahil değildir. 600 saniyelik S2 pilotu yüksek talep dönemini bütünüyle kapsamaz. İki bilgisayarda çalışma, ayrı bir temiz kurulum kabul testinin tamamlandığı anlamına gelmez. İlk açılışta Writer bağlantı hatası görülmüş ve ClickHouse hazır olduktan sonra servis yeniden başlatılmıştır.
+Kafka entegrasyon testleri çalışan Kafka altyapısı gerektirir ve final veri ortamından ayrı yürütülmelidir.
 
 ## 9. Deneysel tasarım ve performans ölçümleri
 
@@ -342,25 +363,31 @@ Sistem metrikleri trafik metriklerinden ayrı değerlendirilir: Spark işleme ge
 
 ## 10. Deney çalıştırma ve çıktı yönetimi
 
-Planı görmek için (simülasyon çalıştırmaz):
+Altyapı servisleri hazır olduktan sonra deneyler otomatik olarak sırayla çalıştırılabilir.
+
+Deney planını görüntülemek için:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/run_experiments.py --dry-run
 ```
 
-Gerçek final koşuları yalnızca Spark ve Decision Service hazırken:
+18 deneyin tamamını çalıştırmak için:
 
 ```powershell
 .\.venv\Scripts\python.exe -u scripts/run_experiments.py
 ```
 
-Program sonunda yazdırılan manifest yolu ile:
+Deneyler tamamlandıktan sonra karşılaştırma tablosunu oluşturmak için:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/compare_experiments.py --manifest "experiments/results/batches/BATCH_ID/manifest.json"
 ```
 
-`BATCH_ID` gerçek kimlikle değiştirilir. Çalıştırıcı Docker Compose üzerinden her koşu için ayrı SUMO Gateway container başlatır. Host üzerinde Python ve Docker yeterlidir. Final koşuları sırayla yürütülür. Deneyler boyunca Docker motoru ve deney terminali açık kalmalı, bilgisayar uyku moduna geçmemelidir. Başka Gateway çalıştırılmamalıdır. Sonuçlar Git dışında saklandığı için manifest, loglar, snapshot ve ilgili RUN_ID klasörleri ayrıca yedeklenmelidir. Sistem performansı verileri deneylerin çalıştığı bilgisayardaki ClickHouse üzerinden alınmalıdır.
+`BATCH_ID` yerine çalıştırıcının oluşturduğu deney grubu kimliği yazılır.
+
+Deney sırasında Docker ve terminal açık kalmalı, başka bir Gateway çalıştırılmamalı ve proje yapılandırması değiştirilmemelidir.
+
+### Çıktı yapısı
 
 ```text
 experiments/results/
@@ -376,7 +403,11 @@ experiments/results/
       comparison.csv
 ```
 
-`result.json` tek koşunun sonuçlarını; `manifest.json` deney grubunun ayarlarını, run kimliklerini, durumlarını ve log yollarını; `comparison.csv` özet karşılaştırmayı saklar. Manifest ayrıca beş ortak yapılandırma dosyasının kopyasını, simülasyon dosyalarının SHA-256 özetlerini ve Git commit/dirty bilgisini kaydedecek şekilde geliştirilmiştir. Snapshot fonksiyonu bağımsız doğrulanmıştır. Final batch karşılaştırma betiğiyle doğrulandı. Hash kaydı dosyaları dondurmaz; final koşuları sırasında yapılandırma ve kod değiştirilmemelidir. Başarısız, eksik, yinelenen veya open-loop koşular final karşılaştırmasına alınmaz. Batch başarısız olursa yeni batch ile yeniden çalışma mevcut yaklaşımdır.
+Her koşunun sonuçları ayrı klasörde saklanır. Manifest dosyası deney ayarlarını, koşu kimliklerini, Git commit bilgisini ve dosya hash değerlerini içerir. Yapılandırma kopyaları `config_snapshot/` altında tutulur.
+
+Başarısız, eksik, yinelenen veya open-loop koşular final karşılaştırmasına dahil edilmez. Başarısız bir batch için yeni deney grubu oluşturulur.
+
+Deney çıktıları Git dışında saklandığından sonuç klasörleri ve ClickHouse verileri ayrıca yedeklenmelidir.
 
 ## 11. Final deney sonuçları
 
@@ -438,11 +469,13 @@ Warmup sonrasındaki yaklaşım kayıtlarına göre J3 ana yol ortalama kuyruğu
 
 KEEP yanıt gecikmesi yaklaşık 12 saniyedir; fiziksel plan değişimi değildir. SWITCH gecikmesi son kaynak ölçümünün üretiminden planın uygulanmasına kadar geçen UTC duvar saati süresidir. Güvenli çevrim sınırını bekleme de bu süreye dahildir. Batch throughput değeri bütün deneyin duvar saati throughput'u değildir.
 
-### Doğrulama ve dashboard kullanımı
+### Dashboard kullanımı
 
-Yol ağı, dokuz sinyal programı, yoğunluk/karar kuralları, güvenli geçiş ve deney karşılaştırma betikleri hedefli testlerle kontrol edildi. Docker pilotları ve 18 final koşusu tamamlandı. Final batch verileri manifest ve ClickHouse CSV dışa aktarımlarıyla arşivlendi.
+Grafana üzerinden senaryo, kontrol modu, seed, run ID ve kavşak seçilerek trafik ve sistem performansı incelenebilir.
 
-Grafana Traffic Metrics, Signal Control ve System Performance ekranlarında senaryo, mod, seed, run ID ve kavşak seçilebilir. Scenario Comparison ekranı tam 180 pencereli koşuları seed ve kavşak bazında karşılaştırır; warmup dahil pencere ortalamaları gösterir ve manifest bazında filtrelemez. Bu nedenle akademik final karşılaştırması için yukarıdaki `comparison.csv` sonuçları esas alınır. Aşağıdaki ekran görüntüleri tamamlanmış final koşularından alınmıştır. J1 ve J3 için ayrı Grafana ekran görüntüleri bu pakette bulunmamaktadır; üç kavşağın verileri arşivde mevcuttur.
+Scenario Comparison dashboard'u, 180 penceresi tamamlanan koşuları kavşak ve seed bazında karşılaştırır. Isınma süresi dahil pencere ortalamalarını gösterdiği ve manifest bazında filtreleme yapmadığı için akademik final değerlendirmesinde `comparison.csv` sonuçları esas alınmıştır.
+
+Ekran görüntüleri final deneylerinden alınmıştır. Görseller ağırlıklı olarak J2 kavşağını göstermekte olup üç kavşağın verileri deney arşivinde bulunmaktadır.
 
 ### Deney kanıtları ve yeniden analiz
 
@@ -508,6 +541,6 @@ S2 / seed 42 / adaptive / J2 ekranında `run_id=b0d44560-10b8-4dcb-ba98-415ee034
 - Harita verisi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - [SUMO ve TraCI](https://sumo.dlr.de/docs/), [Apache Kafka](https://kafka.apache.org/), [Apache Spark](https://spark.apache.org/), [ClickHouse](https://clickhouse.com/), [Grafana](https://grafana.com/), [Docker Compose](https://docs.docker.com/compose/).
 - Python bağımlılıkları ilgili requirements dosyalarında sabitlenmiştir.
-
+  
 - Bersu Demir — 241307014
 - Neslihan Suçin — 241307097
